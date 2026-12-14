@@ -2,9 +2,8 @@
 (function () {
   var p = document.getElementById('ne-daten');
   if (!p) return;
-  // Steckbriefe liegen im Mapbox Dataset non-empty-steckbriefe (scripts/steckbriefe_dataset.py). Der Token darf nur lesen und nur auf non-empty.de.
-  var TOKEN = 'DEIN_MAPBOX_TOKEN';
-  var DATASET = 'cmwdnlswf0dv41mqxj9tmhcaw';
+  // Steckbriefe liegen als Datei im oeffentlichen Repository (data/steckbriefe.geojson). Dafuer braucht die Seite keinen Token.
+  var DATEI = 'https://raw.githubusercontent.com/patric-dreier/non-empty/main/data/steckbriefe.geojson';
   var scroll = p.querySelector('.ne-daten__scroll'), zu = p.querySelector('.ne-daten__zu'), filterZeile = p.querySelector('.ne-daten__filterzeile');
   var liste = null, ladeStart = false, gruppe = 'bezirk', letzter = null;
   var pos = { y: 0 }, ziel = 0, aktiv = false;
@@ -67,20 +66,16 @@
   }
   laden(radAn);
 
-  // ---- Daten holen (Dataset, je 100 Objekte) ----
+  // ---- Daten holen (eine Datei mit allen Objekten) ----
   function lade() {
     if (liste || ladeStart) return;
     ladeStart = true; scroll.textContent = '';
     scroll.appendChild(el('p', 'ne-daten__kategorietitel', '[Lade Steckbriefe ...]'));
-    var alle = {}, start = null;
-    (function seite() {
-      var u = 'https://api.mapbox.com/datasets/v1/patricdreier/' + DATASET + '/features?limit=100&access_token=' + TOKEN + (start ? '&start=' + encodeURIComponent(start) : '');
-      fetch(u).then(function (r) { return r.json(); }).then(function (d) {
-        var fs = d.features || [], neu = 0;
-        fs.forEach(function (f) { if (!alle[f.id]) { alle[f.id] = f; neu++; } });
-        if (fs.length >= 100 && neu > 0) { start = fs[fs.length - 1].id; seite(); } else fertig(alle);
-      }).catch(fehler);
-    })();
+    fetch(DATEI).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+      var alle = {};
+      (d.features || []).forEach(function (f) { alle[f.properties.id] = f; });
+      fertig(alle);
+    }).catch(fehler);
   }
   function fertig(alle) {
     liste = Object.keys(alle).map(function (k) { var f = alle[k], o = f.properties; o.lon = f.geometry.coordinates[0]; o.lat = f.geometry.coordinates[1]; return o; });
@@ -172,7 +167,9 @@
   function eintrag(o) {
     var e = el('div', 'ne-daten__eintrag');
     var z = el('button', 'ne-daten__zeile'); z.type = 'button'; z.setAttribute('aria-expanded', 'false');
-    z.appendChild(el('span', 'ne-daten__titel', o.name || 'Leerstandsobjekt'));
+    var titel = el('span', 'ne-daten__titel', o.name || 'Leerstandsobjekt'), kennz = window.neKennzeichen && window.neKennzeichen.kurz(o.id);
+    if (kennz) titel.appendChild(el('span', 'ne-daten__kennz', ' [' + kennz + ']'));
+    z.appendChild(titel);
     z.appendChild(el('span', 'ne-daten__zelle', '[Beleg]: ' + o.beleg));
     z.appendChild(el('span', 'ne-daten__zelle', '[Größe]: ' + (o.groesse_m2 ? zahl(o.groesse_m2) : 'nicht bekannt')));
     z.appendChild(el('span', 'ne-daten__zelle', '[Leerstand seit]: ' + (mmjjjj(o.seit) || 'nicht bekannt')));
@@ -207,7 +204,7 @@
     block(T('[Die vier Angaben]:', '[The four details]:'), [['Größe', o.groesse_m2 ? zahl(o.groesse_m2) : 'nicht bekannt'], ['Leerstand seit', mmjjjj(o.seit) || 'nicht bekannt'],
       ['Was ist geplant?', o.nachnutzung || 'nicht bekannt'], [(window.neKontakt && window.neKontakt.label) || 'Kontakt', (window.neKontakt && window.neKontakt.wert(o.id)) || 'fehlt']]);
     block('[Grunddaten]:', [['Eigentum', o.eigentum], ['Bezirk', o.bezirk && o.bezirk !== 'unbekannt' ? o.bezirk : 'nicht bekannt'], ['Lage', o.lage], ['Quelle', o.quelle]]);
-    block('[Leerstand]:', [['Leerstandsdauer', o.dauer || 'nicht bekannt'], ['Art', o.typ === 'dokumentiert' ? 'Dokumentiert' : 'Hinweis, nicht geprüft'], [T('Sicherheit der Angabe', 'Certainty of the information'), gesichert(o)]]);
+    block('[Leerstand]:', [['Leerstandsdauer', o.dauer || 'nicht bekannt'], ['Art', o.typ === 'dokumentiert' ? 'Dokumentiert' : 'Hinweis, nicht geprüft'], [T('Sicherheit der Angabe', 'Certainty of the information'), gesichert(o)]].concat(window.neKennzeichen ? window.neKennzeichen.zeilen(o.id) : []));
     block('[Kataster und Flurstück]:', [['Flurstück', o.fsk], ['Größe des Flurstücks', o.fl_m2 ? zahl(o.fl_m2) : ''], ['Nutzung laut Stadtstruktur', o.nutzung],
       ['Bebauungsplan', o.fsk ? (o.bplan || 'keiner') : ''], ['Fördergebiet', o.fsk ? (o.foerder || 'keines') : ''], ['Planungsraum', o.plr]]);
     var k = el('button', 'ne-daten__unterstrichen', '[Auf der Karte zeigen]'); k.type = 'button';

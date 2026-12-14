@@ -24,3 +24,4 @@
 | 22 | Popup: Sicherheit der Angabe |
 | 23 | Stil Handy |
 | 24 | Hilfsskript für den Baukasten |
+| 25 | Kennzeichnung Ruine und Kleinbau: Popup, gestrichelte Kontur, Zusatz in der Liste |

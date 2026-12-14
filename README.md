@@ -43,6 +43,8 @@ Weitere Quellen:
 * **Dokumentiert:** aus Drucksachen übernommen und über die Adresse verortet.
 * **Hinweis:** Gebäude mit Zustandsvermerk im Kataster. Das ursprüngliche Abrufskript ist nicht erhalten. `scripts/leerstand_aus_alkis.py` baut den Schritt nach und trifft 264 der 274 Hinweise.
 * Steckbriefe, Kreise und Filterzähler: `scripts/leerstand_kreise_bauen.py`, `scripts/leerstand_eigentum_ergaenzen.py`, `scripts/steckbriefe_dataset.py`.
+* Die Datenliste der Seite lädt `data/steckbriefe.geojson` direkt aus diesem Repository, ohne Token.
+* **Kennzeichnung:** 34 Ruinen, 1 teilweise zerstörtes Gebäude und 82 Kleinbauten unter 50 m² sind auf der Seite markiert (zusammen 107 Hinweise), nichts ist ausgeblendet. `scripts/leerstand_bereinigen.py` gleicht die Hinweise mit den ALKIS Gebäuden ab, `scripts/kennzeichen_bauen.py` baut daraus den Baustein `quellcode/embeds/25.html`. Ergebnisse liegen lokal in `data/bereinigt/`.
 
 ### Grenzen der Daten
 
