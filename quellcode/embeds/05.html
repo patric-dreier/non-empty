@@ -1,0 +1,40 @@
+<script>
+(function () {
+  // Die Uhr Kugel ist der Link zur Startseite: liegt ueber der Karte und den Overlays, Klick laedt die Seite neu.
+  // Die Filter und die Pille (.ne-ui) liegen noch eine Ebene hoeher, der Anleitung Button (.ne-ui--zwei) ganz oben,
+  // auch ueber dem Hinweisfeld. Solange About, Daten oder Diagramme offen sind, rutschen sie wie bisher unter das Overlay.
+  var svg = document.getElementById('ne-uhr');
+  if (!svg) return;
+  var box = svg.parentElement && svg.parentElement.parentElement;
+  var kreis = svg.querySelector('circle');
+  if (!box || !kreis) return;
+  box.style.zIndex = '20';
+  box.style.pointerEvents = 'none';
+  kreis.style.pointerEvents = 'auto';
+  kreis.style.cursor = 'pointer';
+  svg.setAttribute('role', 'link');
+  svg.setAttribute('tabindex', '0');
+  svg.setAttribute('aria-label', 'non-Empty, Startseite');
+  svg.style.outline = 'none';
+  function neu(e) {
+    if (e) e.preventDefault();
+    if (location.hash) location.href = location.pathname + location.search;
+    else location.reload();
+  }
+  svg.addEventListener('click', neu);
+  svg.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') neu(e); });
+
+  var ui = document.querySelector('.ne-ui');
+  var ui2 = document.querySelector('.ne-ui--zwei');
+  var about = document.getElementById('ne-about'), daten = document.getElementById('ne-daten'), dia = document.getElementById('ne-dia');
+  if (!ui) return;
+  function ebene() {
+    var offen = (about && about.classList.contains('ne-about--offen')) || (daten && daten.classList.contains('ne-daten--offen')) || (dia && dia.classList.contains('ne-dia--offen'));
+    ui.style.zIndex = offen ? '' : '21';
+    if (ui2) ui2.style.zIndex = offen ? '4' : '';
+  }
+  var mo = new MutationObserver(ebene);
+  [about, daten, dia].forEach(function (x) { if (x) mo.observe(x, { attributes: true, attributeFilter: ['class'] }); });
+  ebene();
+})();
+</script>

@@ -1,0 +1,56 @@
+<style>#ne-uhr{width:100%;height:100%;display:block}#ne-uhr text{font-family:alpina,'Courier New',monospace;font-style:italic;font-weight:400;fill:#000}#ne-uhr .logo{font-style:normal;font-weight:700}#ne-uhr #ne-std-zahl{font-weight:700}#ne-uhr .zeiger{transform-box:view-box;transform-origin:134px 134px}</style>
+<svg id="ne-uhr" viewBox="0 0 268 268" role="img" aria-label="Uhr und Temperatur in Berlin" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="134" cy="134" r="134" fill="#D9D9D9"/>
+  <text class="logo" x="40" y="163" font-size="16">non/</text>
+  <text class="logo" x="60" y="181" font-size="16">Empty</text>
+  <text id="ne-ort" x="55" y="206" font-size="10">Berlin</text>
+  <g id="ne-min" class="zeiger"><line x1="134" y1="96" x2="134" y2="0" stroke="#000" stroke-width="0.5"/></g>
+  <g id="ne-std" class="zeiger"><line x1="134" y1="46" x2="134" y2="0" stroke="#000" stroke-width="1.5"/></g>
+  <text id="ne-min-zahl" font-size="9" text-anchor="middle"></text>
+  <text id="ne-std-zahl" font-size="9" text-anchor="middle"></text>
+  <circle cx="134" cy="134" r="1" fill="#fff"/>
+</svg>
+<script>
+(function () {
+  var el = function (id) { return document.getElementById(id); }, C = 134;
+  // Handy (bis 767 px), Vorlage Figma 187:101: groessere Zahlen, kuerzere Zeiger, deshalb andere Abstaende (Schrift und Schriftzug siehe Embed Uhr Handy)
+  var mq = window.matchMedia ? window.matchMedia('(max-width:767px)') : null;
+  function beschriften(zahl, w, r, text, off, dy) {
+    var a = w * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a), nx = Math.cos(a), ny = Math.sin(a);
+    if (ny > 0) { nx = -nx; ny = -ny; }
+    var x = C + ux * r + nx * off, y = C + uy * r + ny * off, d = w - 90; if (w > 180) d += 180;
+    zahl.textContent = text;
+    zahl.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ') rotate(' + d.toFixed(2) + ') translate(0 ' + dy + ')');
+  }
+  function zwei(n) { return (n < 10 ? '0' : '') + n; }
+  // Zeigerlaenge: Desktop Minute ab Radius 38 und Stunde ab Radius 88, Handy Minute ab 42 und Stunde ab 75 (jeweils bis zum Rand)
+  function zeiger(m) {
+    el('ne-min').firstElementChild.setAttribute('y1', m ? 92 : 96);
+    el('ne-std').firstElementChild.setAttribute('y1', m ? 59 : 46);
+  }
+  function uhr() {
+    var m = mq && mq.matches;
+    var p = {}; new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
+      .formatToParts(new Date()).forEach(function (t) { p[t.type] = +t.value; });
+    var wm = p.minute * 6, ws = (p.hour % 12) * 30 + p.minute * 0.5;
+    zeiger(m);
+    el('ne-min').style.transform = 'rotate(' + wm + 'deg)';
+    el('ne-std').style.transform = 'rotate(' + ws + 'deg)';
+    // Minutenzahl liegt weiter innen als die Stundenzahl, damit sich beide nie ueberlagern
+    beschriften(el('ne-min-zahl'), wm, m ? 81 : 112, zwei(p.minute), m ? 11 : 7.2, m ? 7.5 : 3);
+    beschriften(el('ne-std-zahl'), ws, m ? 115 : 125, zwei(p.hour), m ? 13 : 7.2, m ? 7.5 : 3);
+  }
+  function temperatur() {
+    fetch('https://api.brightsky.dev/current_weather?lat=52.52&lon=13.405').then(function (r) { return r.json(); })
+      .then(function (d) {
+        var t = Math.round(d.weather.temperature);
+        if (typeof t !== 'number' || isNaN(t)) return;
+        el('ne-ort').textContent = 'Berlin, ' + (t < 0 ? '−' + Math.abs(t) : t) + '°';
+      }).catch(function () {});
+  }
+  uhr(); temperatur();
+  if (mq) { if (mq.addEventListener) mq.addEventListener('change', uhr); else if (mq.addListener) mq.addListener(uhr); }
+  setInterval(uhr, 10000);
+  setInterval(temperatur, 900000);
+})();
+</script>

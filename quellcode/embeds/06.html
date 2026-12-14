@@ -1,0 +1,80 @@
+<style>
+/* Der Anleitung Button ist gelb (Figma 133:5975) und bleibt es auch bei geoeffneter Anleitung */
+.ne-gruppe--legende .ne-chip.ne-chip--dunkel{background:#d1da92}
+.ne-gruppe--legende.ne-gruppe--offen .ne-chip.ne-chip--dunkel{background:#d1da92}
+</style>
+<script>
+(function () {
+  // Hinweisfeld beim Laden der Startseite (Figma 194:83 Desktop, 194:156 Handy): erklaert, was die Karte zeigt, wie man sie benutzt und was das Menue enthaelt.
+  // Es kommt hinter dem Anleitung Button hervor (Wischen von links unten nach rechts oben) und BLEIBT, bis man auf den Okay Knopf klickt
+  // (17.11.2026, Patric: viele schlossen es durch irgendeine andere Eingabe und wussten danach nicht mehr weiter). Klick, Taste, Rad,
+  // Beruehrung oder Hashwechsel ausserhalb schliessen es nicht mehr. Die Flaeche faengt Zeigerereignisse selbst ab (CSS), die Karte und
+  // das Menue darunter sind erst nach dem Schliessen bedienbar.
+  // Es kommt bei jedem Laden der Seite, ohne Tagesgrenze und ohne Merken im Browser. Ausnahme: Die Seite wird direkt mit About, Daten,
+  // Diagrammen oder Anleitung geoeffnet, dann deckt das Hinweisfeld das Overlay nicht zu.
+  // Die unterstrichenen Woerter im Text sind Links (Klasse ne-hinweis__link): About, Daten zum Leerstand und Diagramme oeffnen ihre Seite
+  // ueber den Anker (#about, #daten, #diagramme), Nutzung, Leerstand und Planungsrecht klappen den jeweiligen Filter auf (data-filter).
+  // Ein Klick auf einen dieser Links schliesst das Hinweisfeld, weil sein Ziel sonst dahinter laege.
+  // Andere Overlays (zum Beispiel Diagramme) schliessen es ueber window.neHinweis.zu().
+  var h = document.getElementById('ne-hinweis');
+  if (!h) return;
+  var zu = h.querySelector('.ne-hinweis__zu');
+  var ruhig = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var DAUER = 620, EASE = 'cubic-bezier(.65,0,.3,1)';
+  // Fuenf Eckpunkte, damit sich die Schnittkante gleichmaessig von Ecke zu Ecke bewegt
+  var P0 = 'polygon(100% 0%, 0% 0%, 0% 100%, 100% 100%, 100% 0%)';        // voll sichtbar
+  var P1 = 'polygon(0% 0%, 0% 0%, 0% 100%, 100% 100%, 100% 100%)';        // halb weggewischt
+  var P2 = 'polygon(0% 100%, 0% 100%, 0% 100%, 0% 100%, 0% 100%)';        // ganz weg, in der Ecke links unten
+  function wisch(a, b, c) { return [{ clipPath: a }, { clipPath: b, offset: 0.5 }, { clipPath: c }]; }
+  var zustand = 'zu', ab = 0;
+
+  function stoppen() { h.getAnimations().forEach(function (a) { a.cancel(); }); }
+  function auf() {
+    if (zustand !== 'zu') return;
+    zustand = 'offen'; ab = Date.now() + 700;
+    h.classList.add('ne-hinweis--offen'); h.setAttribute('aria-hidden', 'false');
+    if (ruhig || !h.animate) return;
+    h.animate(wisch(P2, P1, P0), { duration: DAUER, easing: EASE, fill: 'both' });
+  }
+  function ende() {
+    stoppen();
+    h.classList.remove('ne-hinweis--offen'); h.setAttribute('aria-hidden', 'true');
+    zustand = 'zu';
+  }
+  // sofort: ohne die 700 Millisekunden Wartezeit nach dem Oeffnen (Okay Knopf und Links). Von aussen (neHinweis.zu) gilt die Wartezeit.
+  function schliessen(sofort) {
+    if (zustand !== 'offen' || (!sofort && Date.now() < ab)) return;
+    zustand = 'schliesst';
+    if (ruhig || !h.animate) { ende(); return; }
+    stoppen();
+    var a = h.animate(wisch(P0, P1, P2), { duration: DAUER, easing: EASE, fill: 'forwards' });
+    a.onfinish = ende;
+  }
+  // Filter aufklappen: auf dem Handy zuerst die Filterleiste (Chip Filter), dann die Gruppe. Ist sie schon offen, bleibt sie offen.
+  function filterOeffnen(name) {
+    var g = document.querySelector('.ne-gruppe--' + name);
+    if (!g) return;
+    if (window.matchMedia('(max-width:991px)').matches) {
+      var box = document.querySelector('.ne-filterbox');
+      var fc = box && box.querySelector('.ne-chip--filter');
+      if (box && fc && !box.classList.contains('ne-filterbox--offen')) fc.click();
+    }
+    var c = g.querySelector('.ne-chip');
+    if (c && !g.classList.contains('ne-gruppe--offen')) c.click();
+  }
+  if (zu) zu.addEventListener('click', function (e) { e.preventDefault(); schliessen(true); });
+  h.addEventListener('click', function (e) {
+    var l = e.target.closest && e.target.closest('.ne-hinweis__link');
+    if (!l) return;
+    var f = l.getAttribute('data-filter');
+    if (f) { e.preventDefault(); filterOeffnen(f); }
+    schliessen(true);
+  });
+  window.neHinweis = { auf: auf, zu: function () { schliessen(false); } };
+
+  // Nicht zeigen, wenn die Seite direkt mit About, Daten, Diagrammen oder Anleitung geoeffnet wird
+  if (/^#(about|daten|diagramme|anleitung)$/.test(location.hash)) return;
+  var los = function () { setTimeout(auf, 500); };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(los); else los();
+})();
+</script>

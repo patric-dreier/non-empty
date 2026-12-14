@@ -1,0 +1,257 @@
+<script>
+(function () {
+  // Diagramme Overlay (Figma 133:6697 und 148:6832): Kreise aus festen Werten, Drehung bei Mausbewegung, Random mit Physik, Rechenweg und Quellen.
+  var dia = document.getElementById('ne-dia');
+  if (!dia) return;
+  var bue = document.getElementById('ne-dia-buehne'), inhalt = document.getElementById('ne-dia-inhalt');
+  var zuBtn = bue.querySelector('.ne-dia__zu'), rnd = document.getElementById('ne-dia-random'), rwBtn = document.getElementById('ne-dia-rw');
+  var rwZu = bue.querySelector('.ne-dia__rwzu'), dim = bue.querySelector('.ne-dia__dim'), wort = rnd.querySelector('.ne-dia__runter');
+  var W = 1440, H = 894;
+  var mq = window.matchMedia('(min-width: 992px)');
+  function desk() { return mq.matches; }
+  function offen() { return dia.classList.contains('ne-dia--offen'); }
+  function rwOffen() { return dia.classList.contains('ne-dia--rw'); }
+  // Sprache: auf /en stehen die neuen Texte direkt auf Englisch (die Laufzeit Uebersetzung kennt sie nicht)
+  var EN = /^[/]en([/]|$)/.test(location.pathname) || (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+  function T(de, en) { return EN ? en : de; }
+
+  // ---- Daten (feste Werte aus den Figma Frames, Stand November 2026) ----
+  // start = Winkel in Grad, an dem das erste Stueck beginnt (0 = rechts, im Uhrzeigersinn), rot = Drehung des Kreises im Figma, sl = Stuecke [Farbe, Grad]
+  // Die vier oberen Kreise haben dieselbe Oberkante (y = 211,1), ihre Legenden ziehen mit.
+  var GELB = '#E4F27E', GRUEN = '#5BDA70', GRAU = '#757575', ROSA = '#E17C7E', ORANGE = '#F5A03A', HELL = '#DFDFDF', LILA = '#A672E0', CYAN = '#3FCBE0', WALD = '#44B97F', HGRUEN = '#77E284', FLIEDER = '#B7A4FB', KLEIN = '#36BB79', W0 = '#ffffff';
+  var GRUPPEN = [
+    { titel: ['Öffentlich gegen übrige Flächen', 176.5, 148, 197],
+      kreis: { id: 'gross', cx: 172.91, cy: 330.63, d: 239.051, rot: 42.8, start: 35.62, sl: [[GELB, 198.76], [W0, 161.24]], klasse: 'ne-dia__kreis--gross' },
+      leg: { x: 172.76, y: 468.8, dot: 8.86, dy: 2.57, gap: 10.63, z: [[GELB, 'Öffentlicher Besitz: 55,2 %']] } },
+    { titel: ['Öffentlicher Besitz nach Nutzung', 499.5, 148, 209],
+      kreis: { id: 'nutzung', cx: 498.77, cy: 277.56, d: 132.899, rot: -98.24, start: 35.64, sl: [[GRUEN, 110.88], [GRAU, 36.43], [ROSA, 20.81], [ORANGE, 10.33], [HELL, 10.01], [LILA, 5.72], [CYAN, 4.54], [W0, 161.28]] },
+      leg: { x: 495.08, y: 360.25, dot: 10, dy: 2, gap: 12, z: [[GRUEN, 'Parks und Grün: 30,8 %'], [GRAU, 'Straßen und ohne Block: 10,1 %'], [ROSA, 'Gewässer: 5,8 %'], [ORANGE, 'Gemeinbedarf: 2,9 %'], [HELL, 'Wohnen, Mischnutzung: 2,8 %'], [LILA, 'Brache, Baustelle: 1,6 %'], [CYAN, 'Gewerbe, Verkehr: 1,3 %']] } },
+    { titel: ['Übriger öffentlicher Besitz', 803.5, 148, 173],
+      kreis: { id: 'uebrig', cx: 803.57, cy: 277.55, d: 132.899, rot: -61.35, start: 35.64, sl: [[WALD, 61.42], [HGRUEN, 36.43], [ROSA, 20.81], [GELB, 80.06], [W0, 161.28]] },
+      leg: { x: 799.88, y: 360.25, dot: 10, dy: 2, gap: 12, z: [[WALD, 'Wald: 17,1 %'], [HGRUEN, 'Straßen: 10,1 %'], [ROSA, 'Gewässer: 5,8 %'], [GELB, 'Übriger öffentlicher Besitz: 22,2 %']] } },
+    { titel: ['Parks und Grün im Einzelnen', 1096.5, 148, 159],
+      kreis: { id: 'parks', cx: 1097.48, cy: 277.55, d: 132.899, rot: 0, start: 35.62, sl: [[WALD, 61.42], [GELB, 23.0], [ORANGE, 10.44], [HGRUEN, 5.62], [ROSA, 4.86], [CYAN, 3.35], [LILA, 2.88], [FLIEDER, 87.19], [W0, 161.24]] },
+      leg: { x: 1093.79, y: 360.25, dot: 10, dy: 2, gap: 12, z: [[WALD, 'Wald: 17,1 %'], [GELB, 'Park, Grünfläche: 6,4 %'], [ORANGE, 'Kleingärten: 2,9 %'], [HGRUEN, 'Acker: 1,6 %'], [ROSA, 'Sport: 1,4 %'], [CYAN, 'Grünland: 0,9 %'], [LILA, 'Friedhof, Gartenbau: 0,8 %'], [FLIEDER, 'Übriger öffentlicher Besitz: 24,2 %']] } },
+    // Titel und Legende zum Leerstand (Patric 18.11.2026): vorher »Beleg des Leerstands« mit »Dokumentiert« und »Hinweis« ohne Erklärung
+    { titel: [T('Wie gesichert ist der Leerstand?', 'How certain is the vacancy information?'), 219.5, 642, 200],
+      kreis: { id: 'beleg', cx: 220.12, cy: 746.69, d: 92.119, rot: 136.42, start: -90, sl: [[GELB, 22.32], [ROSA, 337.68]] },
+      leg: { x: 226.19, y: 802.25, dot: 10, dy: 2, gap: 12, z: [[GELB, T('Dokumentiert (Drucksache): 18 Objekte, 6,2 %', 'Documented (printed paper): 18 properties, 6.2 %')], [ROSA, T('Hinweis (Kataster, ungeprüft): 274 Objekte, 93,8 %', 'Indication (cadastre, unchecked): 274 properties, 93.8 %')]] } }
+  ];
+  var KLEINE = {
+    titel: ['Öffentlicher Anteil je Nutzung', 847.5, 548, 173],
+    kreise: [
+      { id: 'k1', cx: 503.7, start: -19.44, a: 308.88, kap: [510, 'Parks und Grün:', '85,8 %'] },
+      { id: 'k2', cx: 679.67, start: 14.58, a: 240.84, kap: [685.51, 'Gemeinbedarf:', '66,9 %'] },
+      { id: 'k3', cx: 847.96, start: 67.68, a: 134.64, kap: [855.51, 'Brache, Baustelle:', '37,4 %'] },
+      { id: 'k4', cx: 1025.16, start: 106.74, a: 56.52, kap: [1032.29, 'Gewerbe, Verkehr:', '15,7 %'] },
+      { id: 'k5', cx: 1207.63, start: 118.62, a: 32.76, kap: [1215.64, 'Wohnen, Mischnutzung:', '9,1 %'] }
+    ]
+  };
+
+  // ---- Aufbau ----
+  // pies enthaelt alle beweglichen Koerper: die zehn Kreise und die kleinen Punkte der Legenden
+  var lst = [], pies = [];
+  function neu(tag, kl, text) { var e = document.createElement(tag); e.className = kl; if (text != null) e.textContent = text; return e; }
+  function platz(e, x, y, w, h) { e._p = { x: x, y: y, w: w, h: h }; inhalt.appendChild(e); lst.push(e); }
+  function layout() {
+    lst.forEach(function (e) {
+      var p = e._p, s = e.style;
+      if (desk()) { s.left = p.x + 'px'; s.top = p.y + 'px'; s.width = p.w != null ? p.w + 'px' : ''; s.height = p.h != null ? p.h + 'px' : ''; }
+      else { s.left = s.top = s.width = s.height = s.transform = ''; }
+    });
+    pies.forEach(zeichne);
+  }
+  function svgKreis(k) {
+    var ns = 'http://www.w3.org/2000/svg', r = k.d / 2, s = document.createElementNS(ns, 'svg'), a = k.start;
+    s.setAttribute('viewBox', '0 0 ' + k.d + ' ' + k.d); s.setAttribute('aria-hidden', 'true');
+    k.sl.forEach(function (st) {
+      var a0 = a * Math.PI / 180, a1 = (a + st[1]) * Math.PI / 180; a += st[1];
+      var p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', 'M' + r + ' ' + r + 'L' + (r + r * Math.cos(a0)) + ' ' + (r + r * Math.sin(a0)) + 'A' + r + ' ' + r + ' 0 ' + (st[1] > 180 ? 1 : 0) + ' 1 ' + (r + r * Math.cos(a1)) + ' ' + (r + r * Math.sin(a1)) + 'Z');
+      p.setAttribute('fill', st[0]); p.setAttribute('stroke', st[0]); p.setAttribute('stroke-width', '0.5'); p.setAttribute('stroke-linejoin', 'round');
+      s.appendChild(p);
+    });
+    return s;
+  }
+  function koerper(el, hx, hy, r, rot, extra) {
+    var b = { el: el, hx: hx, hy: hy, x: hx, y: hy, r: r, m: r * r, rot: rot || 0, ang: 0, ziel: 0, spin: 0, vx: 0, vy: 0, vt: 0, w: 0, punkt: false,
+      k: (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.55), klein: false };
+    for (var n in extra) b[n] = extra[n];
+    pies.push(b);
+  }
+  function kreis(k) {
+    var e = neu('div', 'ne-dia__kreis' + (k.klasse ? ' ' + k.klasse : ''));
+    e.appendChild(svgKreis(k));
+    platz(e, k.cx - k.d / 2, k.cy - k.d / 2, k.d, k.d);
+    koerper(e, k.cx, k.cy, k.d / 2, k.rot, { klein: !!k.klein });
+  }
+  function titel(t) { var e = neu('p', 'ne-dia__titel', t[0]); platz(e, t[1] - t[3] / 2, t[2], t[3], null); }
+  function legende(l) {
+    var e = neu('div', 'ne-dia__legende');
+    l.z.forEach(function (z, i) {
+      var row = neu('div', 'ne-dia__zeile'), dot = neu('span', 'ne-dia__dot'), t = neu('span', 'ne-dia__ltxt', z[1]);
+      dot.style.width = dot.style.height = l.dot + 'px'; dot.style.marginTop = l.dy + 'px'; dot.style.background = z[0]; t.style.marginLeft = l.gap + 'px';
+      dot.style.position = 'relative'; dot.style.zIndex = '4';
+      row.appendChild(dot); row.appendChild(t); e.appendChild(row);
+      koerper(dot, l.x + l.dot / 2, l.y + i * 20 + l.dy + l.dot / 2, l.dot / 2, 0, { punkt: true, klein: true });
+    });
+    platz(e, l.x, l.y, null, null);
+  }
+  GRUPPEN.forEach(function (g) { titel(g.titel); kreis(g.kreis); legende(g.leg); });
+  titel(KLEINE.titel);
+  KLEINE.kreise.forEach(function (k) {
+    kreis({ id: k.id, cx: k.cx, cy: 657.61, d: 81.216, rot: 0, start: k.start, sl: [[KLEIN, k.a], [W0, 360 - k.a]], klasse: 'ne-dia__kreis--klein', klein: true });
+    var c = neu('p', 'ne-dia__kap'); c.appendChild(neu('span', '', k.kap[1])); c.appendChild(document.createElement('br')); c.appendChild(neu('span', '', k.kap[2]));
+    platz(c, k.kap[0] - 87, 713, 174, null);
+  });
+  mq.addEventListener ? mq.addEventListener('change', layout) : mq.addListener(layout);
+
+  // ---- Zeichnen und Schleife ----
+  function zeichne(p) {
+    if (!desk()) { p.el.style.transform = ''; return; }
+    p.el.style.transform = 'translate(' + (p.x - p.hx).toFixed(2) + 'px,' + (p.y - p.hy).toFixed(2) + 'px)' + (p.punkt ? '' : ' rotate(' + (p.rot + p.ang + p.spin).toFixed(2) + 'deg)');
+  }
+  var modus = 'idle', raf = 0, letzt = 0, t0 = 0, z0 = 0;
+  function starte() { if (!raf) { letzt = performance.now(); raf = requestAnimationFrame(schritt); } }
+  function wrap(a) { return ((a + 180) % 360 + 360) % 360 - 180; }
+  // Rand: das Stadion (abgerundetes Rechteck), die Koerper prallen elastisch ab
+  function wand(p) {
+    var dx = p.x - W / 2, dy = p.y - H / 2, R = 301, qx = Math.abs(dx) - (W / 2 - R), qy = Math.abs(dy) - (H / 2 - R), sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1, d, nx, ny;
+    if (qx > 0 && qy > 0) { var l = Math.hypot(qx, qy); d = l - R; nx = sx * qx / l; ny = sy * qy / l; }
+    else if (qx > qy) { d = qx - R; nx = sx; ny = 0; }
+    else { d = qy - R; nx = 0; ny = sy; }
+    if (d + p.r > 0) {
+      var pen = d + p.r; p.x -= nx * pen; p.y -= ny * pen;
+      var vn = p.vx * nx + p.vy * ny;
+      if (vn > 0) { p.vx -= 2 * vn * nx; p.vy -= 2 * vn * ny; }
+    }
+  }
+  function paare() {
+    for (var i = 0; i < pies.length; i++) for (var j = i + 1; j < pies.length; j++) {
+      var a = pies[i], b = pies[j], dx = b.x - a.x, dy = b.y - a.y, min = a.r + b.r;
+      if (Math.abs(dx) >= min || Math.abs(dy) >= min) continue;
+      var dist = Math.hypot(dx, dy) || 0.001;
+      if (dist >= min) continue;
+      var nx = dx / dist, ny = dy / dist, ov = min - dist, im = 1 / a.m, jm = 1 / b.m, sum = im + jm;
+      a.x -= nx * ov * im / sum; a.y -= ny * ov * im / sum; b.x += nx * ov * jm / sum; b.y += ny * ov * jm / sum;
+      var vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (vn < 0) { var jj = -2 * vn / sum; a.vx -= jj * im * nx; a.vy -= jj * im * ny; b.vx += jj * jm * nx; b.vy += jj * jm * ny; }
+    }
+  }
+  // Schwerelos: alle Koerper schweben sofort los, sanft angefahren, und stossen sich von den Waenden und voneinander ab.
+  // Die Geschwindigkeit wird auf einen ruhigen Wert gehalten, der gemeinsame Drift wird herausgerechnet.
+  function physik(dt, t) {
+    var r = Math.min(1, (t - t0) / 1600), ease = r * r * (3 - 2 * r), n = 3, h = dt / n;
+    for (var st = 0; st < n; st++) {
+      var mvx = 0, mvy = 0;
+      pies.forEach(function (p) { mvx += p.vx; mvy += p.vy; });
+      mvx /= pies.length; mvy /= pies.length;
+      pies.forEach(function (p) {
+        var kk = Math.min(1, h * 0.5) * ease; p.vx -= mvx * kk; p.vy -= mvy * kk;
+        var sp = Math.hypot(p.vx, p.vy) || 1, f = 1 + ((p.vt - sp) / sp) * Math.min(1, h * 1.2); p.vx *= f; p.vy *= f;
+        p.x += p.vx * h * ease; p.y += p.vy * h * ease; p.spin += p.w * h * ease;
+        wand(p);
+      });
+      paare(); paare();
+      pies.forEach(wand);
+    }
+  }
+  function zurueck(t) {
+    var e = Math.min(1, (t - z0) / 1100), s = e < 0.5 ? 4 * e * e * e : 1 - Math.pow(-2 * e + 2, 3) / 2;
+    pies.forEach(function (p) { p.x = p.sx + (p.hx - p.sx) * s; p.y = p.sy + (p.hy - p.sy) * s; p.spin = p.ss * (1 - s); });
+    if (e >= 1) { modus = 'idle'; beschriften(false); }
+  }
+  function schritt(t) {
+    raf = 0;
+    var dt = Math.min(0.05, (t - letzt) / 1000); letzt = t;
+    var weiter = false;
+    if (modus === 'frei') { physik(dt, t); weiter = true; }
+    else if (modus === 'zurueck') { zurueck(t); weiter = true; }
+    pies.forEach(function (p) {
+      p.ziel *= Math.exp(-dt / 1.8);
+      p.ang += (p.ziel - p.ang) * (1 - Math.exp(-dt / 0.4));
+      if (Math.abs(p.ziel) > 0.01 || Math.abs(p.ang) > 0.01) weiter = true; else { p.ziel = 0; p.ang = 0; }
+      zeichne(p);
+    });
+    if (weiter && offen()) raf = requestAnimationFrame(schritt);
+  }
+  function beschriften(normal) {
+    rnd.classList.toggle('ne-dia__random--normal', normal);
+    wort.textContent = normal ? 'Normalize' : 'Random';
+  }
+  function frei() {
+    if (modus !== 'idle' || !desk() || rwOffen() || !offen()) return;
+    modus = 'frei'; t0 = performance.now(); beschriften(true);
+    pies.forEach(function (p) {
+      var th = Math.random() * Math.PI * 2;
+      p.vt = p.punkt ? 85 + Math.random() * 50 : (p.klein ? 70 : 60) + Math.random() * 45;
+      if (p.r > 100) p.vt *= 0.65;
+      p.vx = Math.cos(th) * p.vt; p.vy = Math.sin(th) * p.vt;
+      p.w = p.punkt ? 0 : (5 + Math.random() * 9) * (Math.random() < 0.5 ? -1 : 1);
+    });
+    starte();
+  }
+  function normalisieren() {
+    if (modus !== 'frei') return;
+    modus = 'zurueck'; z0 = performance.now();
+    pies.forEach(function (p) { p.sx = p.x; p.sy = p.y; p.ss = wrap(p.spin); p.spin = p.ss; });
+    starte();
+  }
+  function sofort() {
+    modus = 'idle'; beschriften(false);
+    pies.forEach(function (p) { p.x = p.hx; p.y = p.hy; p.spin = 0; p.ang = 0; p.ziel = 0; p.vx = p.vy = 0; zeichne(p); });
+  }
+
+  // ---- Mausbewegung: jeder Kreis dreht sich ein wenig mit, jeder anders, bis plus minus 10 Grad, dann klingt es ab ----
+  bue.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse' || !desk() || !offen()) return;
+    var imp = (e.movementX || 0) + 0.35 * (e.movementY || 0);
+    if (!imp) return;
+    pies.forEach(function (p) { if (!p.punkt) p.ziel = Math.max(-10, Math.min(10, p.ziel + p.k * imp * 0.18)); });
+    starte();
+  });
+
+  // ---- Rechenweg und Quellen ----
+  function rwAuf() { dia.classList.add('ne-dia--rw'); rwBtn.setAttribute('aria-expanded', 'true'); bue.querySelector('.ne-dia__rwpanel').setAttribute('aria-hidden', 'false'); }
+  function rwZuf() { dia.classList.remove('ne-dia--rw'); rwBtn.setAttribute('aria-expanded', 'false'); bue.querySelector('.ne-dia__rwpanel').setAttribute('aria-hidden', 'true'); }
+  rwBtn.addEventListener('click', function () { if (rwOffen()) rwZuf(); else rwAuf(); });
+  rwZu.addEventListener('click', rwZuf);
+  dim.addEventListener('click', rwZuf);
+
+  // ---- Oeffnen und Schliessen ----
+  var letzter = null;
+  function skala() { bue.style.setProperty('--s', Math.min(window.innerWidth / W, window.innerHeight / H)); }
+  function auf() {
+    if (offen()) return;
+    ['neAbout', 'neDaten', 'neAnleitung', 'neHinweis'].forEach(function (n) { if (window[n] && window[n].zu) window[n].zu(); });
+    letzter = document.activeElement; skala(); sofort(); rwZuf();
+    dia.classList.add('ne-dia--offen'); dia.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { zuBtn.focus({ preventScroll: true }); }, 80);
+  }
+  function zu() {
+    if (!offen()) return;
+    rwZuf(); sofort();
+    dia.classList.remove('ne-dia--offen'); dia.setAttribute('aria-hidden', 'true');
+    if (letzter && letzter.focus) { try { letzter.focus({ preventScroll: true }); } catch (e) {} }
+    if (location.hash === '#diagramme') history.replaceState(null, '', location.pathname + location.search);
+  }
+  zuBtn.addEventListener('click', zu);
+  rnd.addEventListener('click', frei);
+  document.addEventListener('pointerdown', function () { if (offen() && modus === 'frei') normalisieren(); }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !offen()) return;
+    if (rwOffen()) rwZuf(); else if (modus === 'frei') normalisieren(); else zu();
+  });
+  window.addEventListener('resize', skala);
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target : null;
+    if (!t) return;
+    if (t.closest('a[href="#diagramme"]')) { e.preventDefault(); if (offen()) zu(); else auf(); return; }
+    // Wer About, Daten oder Anleitung oeffnet, schliesst die Diagramme
+    if (offen() && t.closest('a[href="#about"], a[href="#daten"], .ne-gruppe--legende .ne-chip')) zu();
+  });
+  layout(); pies.forEach(zeichne);
+  window.neDia = { auf: auf, zu: zu };
+  if (location.hash === '#diagramme') auf();
+})();
+</script>

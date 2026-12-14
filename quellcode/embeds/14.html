@@ -1,0 +1,106 @@
+<script>
+(function () {
+  // Umami Statistik ohne Cookies. Zaehlt Besuche, Seitenaufrufe und ein paar grobe Ereignisse (keine Koordinaten, keine Nutzerkennung).
+  // Nicht gezaehlt wird in der Divhunt Vorschau und in Browsern mit localStorage umami.disabled = 1.
+  if (window.__neUmami) return; window.__neUmami = true;
+  var ID = 'DEINE_UMAMI_ID', SRC = 'https://cloud.umami.is/script.js';
+  var q = [], geladen = false;
+  function t(n, d) {
+    try {
+      if (window.umami && window.umami.track) { d ? window.umami.track(n, d) : window.umami.track(n); }
+      else if (!geladen || q.length < 50) q.push([n, d]);
+    } catch (e) {}
+  }
+  function leeren() { var a = q; q = []; a.forEach(function (x) { t(x[0], x[1]); }); }
+
+  function laden() {
+    if (document.getElementById('dh-preview-indicator') || /(^|;\s*)dh_preview=/.test(document.cookie)) return;
+    var s = document.createElement('script');
+    s.defer = true; s.src = SRC;
+    s.setAttribute('data-website-id', ID);
+    s.setAttribute('data-domains', 'non-empty.de,www.non-empty.de');
+    s.onload = function () { geladen = true; leeren(); };
+    document.head.appendChild(s);
+  }
+
+  function aufgemacht(sel, klasse, name) {
+    var e = document.querySelector(sel); if (!e || !window.MutationObserver) return;
+    var war = e.classList.contains(klasse);
+    new MutationObserver(function () {
+      var ist = e.classList.contains(klasse);
+      if (ist && !war) t(name);
+      war = ist;
+    }).observe(e, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  function popups() {
+    var k = document.getElementById('ne-karte'); if (!k || !window.MutationObserver) return;
+    new MutationObserver(function (liste) {
+      liste.forEach(function (m) {
+        [].forEach.call(m.addedNodes, function (n) {
+          if (!n.classList || !n.classList.contains('mapboxgl-popup')) return;
+          var titel = (n.querySelector('.ne-pop-titel') || {}).textContent || '';
+          var zeilen = {}, l = n.querySelectorAll('.ne-pg-l'), z = n.querySelectorAll('.ne-pg-z');
+          for (var i = 0; i < l.length; i++) zeilen[l[i].textContent.replace(/:\s*$/, '').trim()] = (z[i] || {}).textContent;
+          var d = { bezirk: zeilen['Bezirk'] || '', eigentum: zeilen['Eigentümer'] || zeilen['Eigentum'] || '' };
+          t(titel.trim() === 'Öffentliche Fläche' ? 'flaeche_angeklickt' : 'leerstand_angeklickt', d);
+        });
+      });
+    }).observe(k, { childList: true });
+  }
+
+  function karte() {
+    var n = 0, m = null, nah = false, bedient = false;
+    (function warten() {
+      m = window.neMap;
+      if (!m || !m.on) { if (n++ < 60) setTimeout(warten, 500); return; }
+      m.on('movestart', function (e) { if (e && e.originalEvent && !bedient) { bedient = true; t('karte_bedient'); } });
+      m.on('zoomend', function (e) { if (e && e.originalEvent && !nah && m.getZoom() >= 17) { nah = true; t('karte_nah_gezoomt'); } });
+    })();
+  }
+
+  function leertris() {
+    var decke = document.getElementById('lt-decke'), dt = document.getElementById('lt-dt'), pk = document.getElementById('lt-punkte');
+    if (!decke || !window.MutationObserver) return;
+    var an = decke.classList.contains('ne-lt__decke--an'), titelAlt = dt ? dt.textContent : '';
+    new MutationObserver(function () {
+      var ist = decke.classList.contains('ne-lt__decke--an'), titel = dt ? dt.textContent : '';
+      if (an && !ist && titelAlt !== 'Pause.') t('leertris_gestartet');
+      if (!an && ist && titel === 'Zu viel Leerstand.') t('leertris_beendet', { punkte: pk ? pk.textContent.trim() : '' });
+      an = ist; titelAlt = titel;
+    }).observe(decke, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  function klicks() {
+    document.addEventListener('click', function (e) {
+      var x = e.target && e.target.closest ? e.target : null; if (!x) return;
+      // Diagramme: Klick auf [Random] (nur Desktop, auf dem Handy ist der Knopf ausgeblendet). Der Knopf wechselt danach auf [Normalize]
+      // (Klasse ne-dia__random--normal), dieser Klick zaehlt nicht. Die Pruefung laeuft vor dem Handler der Diagramme, die Klasse ist also der Stand vor dem Klick.
+      var rb = x.closest('#ne-dia-random');
+      if (rb) { if (!rb.classList.contains('ne-dia__random--normal')) t('diagramme_random_geklickt'); return; }
+      var f = x.closest('.ne-eintrag__knopf');
+      if (f) {
+        var g = f.closest('.ne-gruppe'), c = g ? g.className : '';
+        var gruppe = /--leerstand/.test(c) ? 'leerstand' : /--nutzung/.test(c) ? 'nutzung' : /--planung/.test(c) ? 'planungsrecht' : 'andere';
+        setTimeout(function () { if (f.getAttribute('aria-pressed') === 'true') t('filter_gesetzt', { gruppe: gruppe, kategorie: f.getAttribute('data-ne-filter') || '' }); }, 60);
+        return;
+      }
+      var a = x.closest('a[href]'); if (!a) return;
+      var h = a.getAttribute('href') || '';
+      if (/^mailto:/i.test(h)) { t('kontakt_mail_geklickt'); return; }
+      if (/^https?:\/\//i.test(h) && a.hostname && a.hostname.replace(/^www\./, '') !== location.hostname.replace(/^www\./, '')) t('link_extern', { ziel: a.hostname.replace(/^www\./, '') });
+    }, true);
+  }
+
+  function los() {
+    aufgemacht('.ne-about', 'ne-about--offen', 'about_geoeffnet');
+    aufgemacht('.ne-daten', 'ne-daten--offen', 'daten_geoeffnet');
+    aufgemacht('.ne-anleitung', 'ne-anleitung--offen', 'anleitung_geoeffnet');
+    aufgemacht('.ne-dia', 'ne-dia--offen', 'diagramme_geoeffnet');
+    aufgemacht('.ne-lt', 'ne-lt--offen', 'leertris_geoeffnet');
+    popups(); karte(); leertris(); klicks();
+    setTimeout(laden, 1500);
+  }
+  if (document.readyState === 'complete') los(); else window.addEventListener('load', los);
+})();
+</script>

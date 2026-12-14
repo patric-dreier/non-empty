@@ -1,0 +1,10 @@
+<script>
+(function () {
+  // Schutz fuer die Bearbeiten Klasse ne-sichtbar (Stand 20.11.2026).
+  // Die Klasse zeigt im Designer ein Overlay (About, Daten, Diagramme, Hinweis, Menue) als normalen Block, damit man es bearbeiten kann.
+  // Auf der echten Seite (oberstes Fenster) wird sie sofort entfernt, auch wenn sie versehentlich mit veroeffentlicht wurde.
+  // Mit ?bearbeiten=1 in der Adresse bleibt sie fuer eine Vorschau erhalten.
+  if (window.top !== window.self || /[?&]bearbeiten=1/.test(location.search)) return;
+  [].forEach.call(document.querySelectorAll('.ne-sichtbar'), function (e) { e.classList.remove('ne-sichtbar'); });
+})();
+</script>

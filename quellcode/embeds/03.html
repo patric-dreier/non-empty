@@ -1,0 +1,91 @@
+<script>
+(function () {
+  var p = document.getElementById('ne-about');
+  if (!p) return;
+  var zu = p.querySelector('.ne-about__zu');
+  var menue = p.querySelector('.ne-about__menue');
+  var letzter = null;
+  var pos = { y: 0 }, ziel = 0, aktiv = false;
+  function offen() { return p.classList.contains('ne-about--offen'); }
+  function stopp() { if (window.gsap) window.gsap.killTweensOf(pos); aktiv = false; }
+  function auf() {
+    if (offen()) return;
+    letzter = document.activeElement;
+    stopp();
+    p.scrollTop = 0;
+    p.classList.add('ne-about--offen');
+    p.setAttribute('aria-hidden', 'false');
+    if (zu) setTimeout(function () { zu.focus({ preventScroll: true }); }, 50);
+  }
+  function schliessen() {
+    if (!offen()) return;
+    p.classList.remove('ne-about--offen');
+    p.setAttribute('aria-hidden', 'true');
+    if (letzter && letzter.focus) { try { letzter.focus({ preventScroll: true }); } catch (e) {} }
+    if (location.hash === '#about') history.replaceState(null, '', location.pathname + location.search);
+  }
+  // Weiches Scrollen mit GSAP (cdnjs). Laedt die Bibliothek nicht, scrollt das Overlay ganz normal.
+  function laden(fertig) {
+    if (window.gsap) return fertig();
+    var s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js';
+    s.onload = fertig;
+    document.head.appendChild(s);
+  }
+  function weich(zielY, dauer, ease) {
+    var max = p.scrollHeight - p.clientHeight;
+    ziel = Math.max(0, Math.min(max, zielY));
+    window.gsap.to(pos, {
+      y: ziel, duration: dauer, ease: ease, overwrite: true,
+      onUpdate: function () { p.scrollTop = pos.y; },
+      onComplete: function () { aktiv = false; }
+    });
+  }
+  function radAn() {
+    p.addEventListener('wheel', function (e) {
+      if (e.ctrlKey || e.deltaY === 0) return;
+      var d = e.deltaY;
+      if (e.deltaMode === 1) d *= 16; else if (e.deltaMode === 2) d *= p.clientHeight;
+      e.preventDefault();
+      if (!aktiv) { pos.y = p.scrollTop; ziel = p.scrollTop; aktiv = true; }
+      // Mausrad: grosse Schritte, laenger ausgleiten. Trackpad: kleine Schritte, kuerzer.
+      weich(ziel + d, Math.abs(e.deltaY) >= 40 ? 0.95 : 0.55, 'power3.out');
+    }, { passive: false });
+    // Eigene Bedienung (Touch, Scrollleiste, Pfeiltasten) bricht die Animation ab
+    p.addEventListener('touchstart', stopp, { passive: true });
+    p.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') stopp(); });
+  }
+  laden(radAn);
+  // Sprungmarke im Overlay: unter das klebende Menue scrollen
+  function springe(id) {
+    var z = id && p.querySelector('#' + id);
+    if (!z) return;
+    var oben = z.getBoundingClientRect().top - menue.getBoundingClientRect().height;
+    if (window.gsap) { pos.y = p.scrollTop; aktiv = true; weich(p.scrollTop + oben, 1.1, 'power2.inOut'); }
+    else p.scrollTo({ top: p.scrollTop + oben, behavior: 'smooth' });
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href="#about"]') : null;
+    if (a) { e.preventDefault(); if (offen()) schliessen(); else auf(); }
+  });
+  if (zu) zu.addEventListener('click', schliessen);
+  // Klick ausserhalb des Blatts schliesst das Overlay. Ein Ziehen der Karte zaehlt nicht als Klick.
+  var runter = null;
+  document.addEventListener('pointerdown', function (e) { runter = { x: e.clientX, y: e.clientY }; }, true);
+  document.addEventListener('click', function (e) {
+    if (!offen() || !e.target.closest) return;
+    if (e.target.closest('.ne-about__blatt') || e.target.closest('a[href="#about"]')) return;
+    if (runter && Math.abs(e.clientX - runter.x) + Math.abs(e.clientY - runter.y) > 6) return;
+    schliessen();
+  });
+  p.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('.ne-about__menuelink') : null;
+    if (!a) return;
+    e.preventDefault();
+    springe((a.getAttribute('href') || '').replace('#', ''));
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') schliessen(); });
+  if (location.hash === '#about') auf();
+  window.neAbout = { auf: auf, zu: schliessen };
+})();
+</script>

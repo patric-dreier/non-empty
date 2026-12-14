@@ -1,0 +1,241 @@
+<script>
+(function () {
+  var p = document.getElementById('ne-daten');
+  if (!p) return;
+  // Steckbriefe liegen im Mapbox Dataset non-empty-steckbriefe (scripts/steckbriefe_dataset.py). Der Token darf nur lesen und nur auf non-empty.de.
+  var TOKEN = 'DEIN_MAPBOX_TOKEN';
+  var DATASET = 'cmwdnlswf0dv41mqxj9tmhcaw';
+  var scroll = p.querySelector('.ne-daten__scroll'), zu = p.querySelector('.ne-daten__zu'), filterZeile = p.querySelector('.ne-daten__filterzeile');
+  var liste = null, ladeStart = false, gruppe = 'bezirk', letzter = null;
+  var pos = { y: 0 }, ziel = 0, aktiv = false;
+  var ruhig = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var OHNE_BEZIRK = 'Bezirk nicht bekannt';
+  // Sprache: auf /en stehen die neuen Texte direkt auf Englisch (die Laufzeit Uebersetzung kennt sie nicht)
+  var EN = /^[/]en([/]|$)/.test(location.pathname) || (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+  function T(de, en) { return EN ? en : de; }
+
+  function el(tag, klasse, text) { var e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; }
+  function zahl(n) { return Number(n).toLocaleString('de-DE') + ' m²'; }
+  function mmjjjj(s) { var m = /^(\d{4})-(\d{2})/.exec(s || ''); return m ? m[2] + '/' + m[1] : null; }
+  function offen() { return p.classList.contains('ne-daten--offen'); }
+  function stopp() { if (window.gsap) window.gsap.killTweensOf(pos); aktiv = false; }
+  function auf() {
+    if (offen()) return;
+    if (window.neAbout && window.neAbout.zu) window.neAbout.zu();
+    letzter = document.activeElement;
+    stopp(); scroll.scrollTop = 0;
+    p.classList.add('ne-daten--offen'); p.setAttribute('aria-hidden', 'false');
+    lade();
+    if (zu) setTimeout(function () { zu.focus({ preventScroll: true }); }, 60);
+  }
+  function schliessen() {
+    if (!offen()) return;
+    p.classList.remove('ne-daten--offen'); p.setAttribute('aria-hidden', 'true');
+    if (letzter && letzter.focus) { try { letzter.focus({ preventScroll: true }); } catch (e) {} }
+    if (location.hash === '#daten') history.replaceState(null, '', location.pathname + location.search);
+  }
+
+  // ---- Weiches Scrollen mit GSAP (cdnjs), wie im About Overlay. Ohne Bibliothek scrollt die Liste ganz normal. ----
+  function laden(fertig) {
+    if (window.gsap) return fertig();
+    var s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js';
+    s.onload = fertig;
+    document.head.appendChild(s);
+  }
+  function weich(zielY, dauer, ease) {
+    var max = scroll.scrollHeight - scroll.clientHeight;
+    ziel = Math.max(0, Math.min(max, zielY));
+    window.gsap.to(pos, {
+      y: ziel, duration: dauer, ease: ease, overwrite: true,
+      onUpdate: function () { scroll.scrollTop = pos.y; },
+      onComplete: function () { aktiv = false; }
+    });
+  }
+  function radAn() {
+    if (ruhig) return;
+    scroll.addEventListener('wheel', function (e) {
+      if (e.ctrlKey || e.deltaY === 0) return;
+      var d = e.deltaY;
+      if (e.deltaMode === 1) d *= 16; else if (e.deltaMode === 2) d *= scroll.clientHeight;
+      e.preventDefault();
+      if (!aktiv) { pos.y = scroll.scrollTop; ziel = scroll.scrollTop; aktiv = true; }
+      weich(ziel + d, Math.abs(e.deltaY) >= 40 ? 0.9 : 0.5, 'power3.out');
+    }, { passive: false });
+    scroll.addEventListener('touchstart', stopp, { passive: true });
+    scroll.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') stopp(); });
+  }
+  laden(radAn);
+
+  // ---- Daten holen (Dataset, je 100 Objekte) ----
+  function lade() {
+    if (liste || ladeStart) return;
+    ladeStart = true; scroll.textContent = '';
+    scroll.appendChild(el('p', 'ne-daten__kategorietitel', '[Lade Steckbriefe ...]'));
+    var alle = {}, start = null;
+    (function seite() {
+      var u = 'https://api.mapbox.com/datasets/v1/patricdreier/' + DATASET + '/features?limit=100&access_token=' + TOKEN + (start ? '&start=' + encodeURIComponent(start) : '');
+      fetch(u).then(function (r) { return r.json(); }).then(function (d) {
+        var fs = d.features || [], neu = 0;
+        fs.forEach(function (f) { if (!alle[f.id]) { alle[f.id] = f; neu++; } });
+        if (fs.length >= 100 && neu > 0) { start = fs[fs.length - 1].id; seite(); } else fertig(alle);
+      }).catch(fehler);
+    })();
+  }
+  function fertig(alle) {
+    liste = Object.keys(alle).map(function (k) { var f = alle[k], o = f.properties; o.lon = f.geometry.coordinates[0]; o.lat = f.geometry.coordinates[1]; return o; });
+    if (!liste.length) return fehler();
+    zeige();
+  }
+  function fehler() { ladeStart = false; scroll.textContent = ''; scroll.appendChild(el('p', 'ne-daten__kategorietitel', '[Die Steckbriefe konnten nicht geladen werden.]')); }
+
+  // ---- Gruppieren nach Filter ----
+  var REIHENFOLGE = {
+    beleg: ['Dokumentiert (Drucksache)', 'Hinweis (Kataster)'],
+    groesse: ['über 2.000 m²', '500 bis 2.000 m²', 'unter 500 m²', 'Größe nicht bekannt'],
+    dauer: ['über 5 Jahre', 'unter 5 Jahre', 'Dauer nicht bekannt'],
+    nachnutzung: ['Vergabe oder Interessenbekundung', 'Sanierung oder Prüfung', 'Zwischennutzung', 'Ruine oder Entfernung', 'Information fehlt']
+  };
+  function schluessel(o) {
+    if (gruppe === 'bezirk') return o.bezirk && o.bezirk !== 'unbekannt' ? o.bezirk : OHNE_BEZIRK;
+    if (gruppe === 'beleg') return o.typ === 'dokumentiert' ? REIHENFOLGE.beleg[0] : REIHENFOLGE.beleg[1];
+    if (gruppe === 'groesse') return !o.groesse_m2 ? REIHENFOLGE.groesse[3] : o.groesse_m2 > 2000 ? REIHENFOLGE.groesse[0] : o.groesse_m2 >= 500 ? REIHENFOLGE.groesse[1] : REIHENFOLGE.groesse[2];
+    if (gruppe === 'dauer') return o.dauer || REIHENFOLGE.dauer[2];
+    return o.nachnutzung || 'Information fehlt';
+  }
+  function zeige() {
+    var gr = {};
+    liste.forEach(function (o) { var k = schluessel(o); (gr[k] = gr[k] || []).push(o); });
+    var keys = Object.keys(gr).sort(function (a, b) {
+      var r = REIHENFOLGE[gruppe];
+      if (r) { var x = r.indexOf(a), y = r.indexOf(b); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); }
+      if (a === OHNE_BEZIRK) return 1;
+      if (b === OHNE_BEZIRK) return -1;
+      return a.localeCompare(b, 'de');
+    });
+    stopp();
+    scroll.textContent = '';
+    // Erklaerung der Anzeige »Bekannt« (Patric 18.11.2026: »Geklärt« war unklar)
+    var hinweis = el('p', 'ne-daten__hinweis', T(
+      'Zu jedem Objekt zählen vier Angaben: Größe, Leerstand seit, geplante Nachnutzung und Kontakt. »Bekannt: 3 von 4« heißt, dass eine davon noch fehlt. Im geöffneten Eintrag steht, welche.',
+      'Four details count for each property: size, vacant since, planned reuse and contact. »Known: 3 of 4« means one of them is still missing. The open entry shows which one.'));
+    hinweis.style.cssText = 'margin:0 0 24px;max-width:70ch;font:400 14px/1.25 alpina,monospace;color:#fff';
+    scroll.appendChild(hinweis);
+    keys.forEach(function (k) {
+      var s = el('section', 'ne-daten__kategorie');
+      var h = el('h2', 'ne-daten__kategorietitel', '['); var u = el('span', 'ne-daten__unterstrichen', k + ' (' + gr[k].length + ')'); h.appendChild(u); h.appendChild(document.createTextNode(']'));
+      s.appendChild(h);
+      gr[k].sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'de'); }).forEach(function (o) { s.appendChild(eintrag(o)); });
+      scroll.appendChild(s);
+    });
+    scroll.scrollTop = 0;
+  }
+
+  // ---- Aufklappen: schnell von oben nach unten, ohne Spielerei ----
+  var DAUER = 280, EASE = 'cubic-bezier(.3,.7,.2,1)';
+  function hoehe(d) {
+    var cs = getComputedStyle(d), h = d.getBoundingClientRect().height;
+    if (cs.boxSizing !== 'border-box') h -= parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    return h;
+  }
+  function ausfahren(d) {
+    if (d._anim) d._anim.cancel();
+    var cs = getComputedStyle(d), pt = cs.paddingTop, pb = cs.paddingBottom, h = hoehe(d);
+    if (ruhig || !d.animate) return;
+    d.style.overflow = 'hidden';
+    var a = d._anim = d.animate([
+      { height: '0px', paddingTop: '0px', paddingBottom: '0px' },
+      { height: h + 'px', paddingTop: pt, paddingBottom: pb }
+    ], { duration: DAUER, easing: EASE });
+    a.onfinish = a.oncancel = function () { d.style.overflow = ''; d._anim = null; };
+  }
+  function einfahren(d) {
+    if (d._anim) d._anim.cancel();
+    if (ruhig || !d.animate) return;
+    var cs = getComputedStyle(d), pt = cs.paddingTop, pb = cs.paddingBottom, h = hoehe(d);
+    d.style.display = 'block'; d.style.overflow = 'hidden';
+    var a = d._anim = d.animate([
+      { height: h + 'px', paddingTop: pt, paddingBottom: pb },
+      { height: '0px', paddingTop: '0px', paddingBottom: '0px' }
+    ], { duration: DAUER - 40, easing: EASE });
+    a.onfinish = a.oncancel = function () { d.style.display = ''; d.style.overflow = ''; d._anim = null; };
+  }
+
+  // ---- Eintrag und Steckbrief ----
+  function geklaert(o) { return [o.groesse_m2, o.seit, o.nachnutzung, window.neKontakt && window.neKontakt.belegt(o.id)].filter(Boolean).length; }
+  // Woran die Angabe hängt (Patric 18.11.2026: der Buchstabe A, B oder C war unverständlich). Nur das, was belegt ist: der Typ der Angabe.
+  function gesichert(o) {
+    return o.typ === 'dokumentiert'
+      ? T('In einer Drucksache des Abgeordnetenhauses genannt', 'Named in a printed paper of the House of Representatives')
+      : T('Nur ein Hinweis aus dem Liegenschaftskataster, nicht geprüft', 'Only an indication from the cadastre, not checked');
+  }
+  function eintrag(o) {
+    var e = el('div', 'ne-daten__eintrag');
+    var z = el('button', 'ne-daten__zeile'); z.type = 'button'; z.setAttribute('aria-expanded', 'false');
+    z.appendChild(el('span', 'ne-daten__titel', o.name || 'Leerstandsobjekt'));
+    z.appendChild(el('span', 'ne-daten__zelle', '[Beleg]: ' + o.beleg));
+    z.appendChild(el('span', 'ne-daten__zelle', '[Größe]: ' + (o.groesse_m2 ? zahl(o.groesse_m2) : 'nicht bekannt')));
+    z.appendChild(el('span', 'ne-daten__zelle', '[Leerstand seit]: ' + (mmjjjj(o.seit) || 'nicht bekannt')));
+    z.appendChild(el('span', 'ne-daten__zelle', T('[Bekannt]: ' + geklaert(o) + ' von 4', '[Known]: ' + geklaert(o) + ' of 4')));
+    z.appendChild(el('span', 'ne-daten__plus', ' '));
+    e.appendChild(z);
+    z.addEventListener('click', function () {
+      var an = !e.classList.contains('ne-daten__eintrag--offen');
+      [].forEach.call(scroll.querySelectorAll('.ne-daten__eintrag--offen'), function (x) {
+        var dx = x.querySelector('.ne-daten__detail');
+        if (dx) einfahren(dx);
+        x.classList.remove('ne-daten__eintrag--offen'); x.querySelector('.ne-daten__zeile').setAttribute('aria-expanded', 'false');
+      });
+      if (an) {
+        var d = e.querySelector('.ne-daten__detail');
+        if (!d) { d = detail(o); e.appendChild(d); }
+        e.classList.add('ne-daten__eintrag--offen'); z.setAttribute('aria-expanded', 'true');
+        ausfahren(d);
+      }
+    });
+    return e;
+  }
+  function detail(o) {
+    var d = el('div', 'ne-daten__detail');
+    function block(titel, zeilen) {
+      zeilen = zeilen.filter(function (r) { return r[1]; });
+      if (!zeilen.length) return;
+      var g = el('div', 'ne-dg'), t = el('div', 'ne-dg__titel', titel); t.style.gridRow = '1 / span ' + zeilen.length; g.appendChild(t);
+      zeilen.forEach(function (r) { g.appendChild(el('div', 'ne-dg__feld', r[0])); var w = el('div', 'ne-dg__wert'); if (r[1].nodeType) w.appendChild(r[1]); else w.textContent = r[1]; g.appendChild(w); });
+      d.appendChild(g);
+    }
+    block(T('[Die vier Angaben]:', '[The four details]:'), [['Größe', o.groesse_m2 ? zahl(o.groesse_m2) : 'nicht bekannt'], ['Leerstand seit', mmjjjj(o.seit) || 'nicht bekannt'],
+      ['Was ist geplant?', o.nachnutzung || 'nicht bekannt'], [(window.neKontakt && window.neKontakt.label) || 'Kontakt', (window.neKontakt && window.neKontakt.wert(o.id)) || 'fehlt']]);
+    block('[Grunddaten]:', [['Eigentum', o.eigentum], ['Bezirk', o.bezirk && o.bezirk !== 'unbekannt' ? o.bezirk : 'nicht bekannt'], ['Lage', o.lage], ['Quelle', o.quelle]]);
+    block('[Leerstand]:', [['Leerstandsdauer', o.dauer || 'nicht bekannt'], ['Art', o.typ === 'dokumentiert' ? 'Dokumentiert' : 'Hinweis, nicht geprüft'], [T('Sicherheit der Angabe', 'Certainty of the information'), gesichert(o)]]);
+    block('[Kataster und Flurstück]:', [['Flurstück', o.fsk], ['Größe des Flurstücks', o.fl_m2 ? zahl(o.fl_m2) : ''], ['Nutzung laut Stadtstruktur', o.nutzung],
+      ['Bebauungsplan', o.fsk ? (o.bplan || 'keiner') : ''], ['Fördergebiet', o.fsk ? (o.foerder || 'keines') : ''], ['Planungsraum', o.plr]]);
+    var k = el('button', 'ne-daten__unterstrichen', '[Auf der Karte zeigen]'); k.type = 'button';
+    k.style.cssText = 'border:0;background:none;padding:0;font:400 16px alpina,monospace;color:#000;cursor:pointer';
+    k.addEventListener('click', function () {
+      schliessen();
+      if (window.neMap) window.neMap.flyTo({ center: [o.lon, o.lat], zoom: 17, duration: 1600 });
+    });
+    d.appendChild(k);
+    return d;
+  }
+
+  // ---- Bedienung ----
+  filterZeile.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('.ne-daten__filterlink') : null;
+    if (!a) return;
+    e.preventDefault();
+    gruppe = (a.getAttribute('href') || '').replace('#', '') || 'bezirk';
+    [].forEach.call(filterZeile.querySelectorAll('.ne-daten__filterlink'), function (x) { x.parentNode.classList.toggle('ne-daten__fi--aktiv', x === a); });
+    if (liste) zeige();
+  });
+  if (zu) zu.addEventListener('click', schliessen);
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href="#daten"]') : null;
+    if (a) { e.preventDefault(); if (offen()) schliessen(); else auf(); }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') schliessen(); });
+  if (location.hash === '#daten') auf();
+  window.neDaten = { auf: auf, zu: schliessen };
+})();
+</script>

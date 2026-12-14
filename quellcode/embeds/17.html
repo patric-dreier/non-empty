@@ -1,0 +1,13 @@
+<script>
+(function () {
+  // Ergaenzung zum Woerterbuch der englischen Fassung (Datenwerte aus dem Steckbrief Dataset).
+  if (!window.NE_EN) return;
+  window.NE_EN.D['Adresspunkt'] = 'Address point';
+  window.NE_EN.P.unshift(
+    [/^Drucksache (.*) des Abgeordnetenhauses von Berlin, Stand (.*)$/, 'Printed paper $1 of the Berlin House of Representatives, as of $2'],
+    [/^Drucksache (.*) des Abgeordnetenhauses von Berlin(.*)$/, 'Printed paper $1 of the Berlin House of Representatives$2'],
+    [/^(.*), festgesetzt$/, '$1, in force'],
+    [/^(.*), im Verfahren$/, '$1, in progress']
+  );
+})();
+</script>

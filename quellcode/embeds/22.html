@@ -1,0 +1,29 @@
+<script>
+(function () {
+  // Karten Popup: Die Zeile »Sicherheit der Angabe« zeigt einen Satz statt des Buchstabens A, B oder C (Stand 18.11.2026).
+  // Der Satz folgt der Zeile »Art« im selben Block: Dokumentiert (Drucksache) oder Hinweis aus dem Kataster. Die Daten bleiben unveraendert.
+  var en = /^[/]en([/]|$)/.test(location.pathname) || (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+  var TEXT = en
+    ? { doc: 'Named in a printed paper of the House of Representatives', hin: 'Only an indication from the cadastre, not checked' }
+    : { doc: 'In einer Drucksache des Abgeordnetenhauses genannt', hin: 'Nur ein Hinweis aus dem Liegenschaftskataster, nicht geprüft' };
+  function norm(s) { return String(s || '').replace(/\s+/g, ' ').replace(/^ | $/g, ''); }
+  function pruefe(wurzel) {
+    if (!wurzel.querySelectorAll) return;
+    [].slice.call(wurzel.querySelectorAll('.ne-pg-l')).forEach(function (l) {
+      if (!/^(Sicherheit der Angabe|Certainty of the information|Confidence)\s*:?$/i.test(norm(l.textContent))) return;
+      var z = l.nextElementSibling;
+      if (!z || !z.classList.contains('ne-pg-z') || z.getAttribute('data-sicherheit')) return;
+      var block = l.parentNode, art = null;
+      [].slice.call(block.querySelectorAll('.ne-pg-l')).forEach(function (a) {
+        if (/^(Art|Type|Kind)\s*:?$/i.test(norm(a.textContent))) art = a.nextElementSibling;
+      });
+      if (!art) return;
+      z.setAttribute('data-sicherheit', '1');
+      z.textContent = /^(Dokumentiert|Documented)/i.test(norm(art.textContent)) ? TEXT.doc : TEXT.hin;
+    });
+  }
+  new MutationObserver(function (liste) {
+    liste.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) pruefe(n); }); });
+  }).observe(document.body, { childList: true, subtree: true });
+})();
+</script>

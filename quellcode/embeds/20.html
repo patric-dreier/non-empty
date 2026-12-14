@@ -1,0 +1,105 @@
+<style>
+/* Kontakt: Zeile im Karten Popup unter Mehr Daten und Zeile in der Datenliste. Stand 18.11.2026 */
+.ne-pop-kontakt{margin:0 0 8px;line-height:1.25}
+.ne-pop-kontakt__l{font-weight:700}
+.ne-pop-kontakt a,.ne-dg__kontakt a{color:inherit;text-decoration:underline;text-underline-position:from-font}
+.ne-pop-kontakt a:hover,.ne-pop-kontakt a:focus-visible,.ne-dg__kontakt a:hover,.ne-dg__kontakt a:focus-visible{opacity:.65}
+.ne-pop-kontakt__hinweis,.ne-dg__kontakt__hinweis{display:block;font-size:.85em;opacity:.7}
+</style>
+<script>
+(function () {
+  // Kontakt zur zustaendigen Stelle je Leerstandsobjekt. Gebaut aus data/zustaendigkeit_belegt.csv und den Naeherungsregeln
+  // (scripts/kontakt_bauen.py). Nichts wird geraten. Stufe 1 belegt (Drucksache), Stufe 2 Naeherung (Bezirksamt oder BImA, ausdruecklich
+  // nicht belegt), Stufe 0 fehlt. s = Stellen [Name, Link], b = Belege, o = je Objekt-Id [Stufe, Stelle, Beleg].
+  var K = {"s":[["Bezirksamt Tempelhof-Schöneberg","https://www.berlin.de/ba-tempelhof-schoeneberg/"],["Straßen- und Grünflächenamt Lichtenberg","https://www.berlin.de/ba-lichtenberg/service/dienstleistungen/service.786307.php"],["Berliner Immobilienmanagement GmbH (BIM)","https://www.bim-berlin.de/"],["Bezirksamt Marzahn-Hellersdorf","https://www.berlin.de/ba-marzahn-hellersdorf/"],["Senatsverwaltung für Bildung, Jugend und Familie","https://www.berlin.de/sen/bjf/"],["Straßen- und Grünflächenamt Steglitz-Zehlendorf, Gruppe Tiefbau- und Grünflächenverwaltung","https://www.berlin.de/ba-steglitz-zehlendorf/politik-und-verwaltung/aemter/strassen-und-gruenflaechenamt/"],["Bezirksamt Treptow-Köpenick","https://www.berlin.de/ba-treptow-koepenick/"],["Bezirksamt Lichtenberg","https://www.berlin.de/ba-lichtenberg/"],["Bezirksamt Neukölln","https://www.berlin.de/ba-neukoelln/"],["Bezirksamt Mitte","https://www.berlin.de/ba-mitte/"],["Bundesanstalt für Immobilienaufgaben (BImA)","https://www.bundesimmobilien.de/standorte-und-kontakte"],["Bezirksamt Friedrichshain-Kreuzberg","https://www.berlin.de/ba-friedrichshain-kreuzberg/"],["Bezirksamt Pankow","https://www.berlin.de/ba-pankow/"],["Bezirksamt Charlottenburg-Wilmersdorf","https://www.berlin.de/ba-charlottenburg-wilmersdorf/"],["Bezirksamt Spandau","https://www.berlin.de/ba-spandau/"],["Bezirksamt Steglitz-Zehlendorf","https://www.berlin.de/ba-steglitz-zehlendorf/"],["Jugendamt Lichtenberg","https://www.berlin.de/ba-lichtenberg/service/dienstleistungen/service.785821.php"],["Bezirksamt Reinickendorf","https://www.berlin.de/ba-reinickendorf/"]],"b":["Drucksache 19/27065, Stand 09/2026","Drucksache 19/24689, Stand 01/2026","Drucksache 19/26674, Stand 07/2026","Drucksache 19/24689 und 19/19307, Stand 01/2026","Drucksache 19/19307, Stand 06/2024","Drucksache 19/26768, Stand 08/2026","Zuständigkeit nicht belegt"],"o":{"1":[1,0,0],"2":[1,1,0],"3":[1,2,1],"4":[1,3,1],"5":[1,4,2],"6":[1,2,1],"7":[1,2,1],"8":[1,2,3],"9":[1,2,3],"10":[1,2,1],"11":[1,2,1],"12":[1,2,1],"13":[1,2,1],"14":[1,2,4],"15":[1,2,4],"16":[1,5,5],"17":[0],"18":[2,6,6],"19":[2,7,6],"20":[2,7,6],"21":[2,7,6],"22":[2,8,6],"23":[2,8,6],"24":[2,9,6],"25":[2,9,6],"26":[2,9,6],"27":[2,9,6],"28":[2,9,6],"29":[2,9,6],"30":[2,10,6],"31":[2,9,6],"32":[0],"33":[2,9,6],"34":[2,9,6],"35":[2,9,6],"36":[2,9,6],"37":[0],"38":[2,9,6],"39":[2,9,6],"40":[2,9,6],"41":[2,9,6],"42":[2,9,6],"43":[2,9,6],"44":[2,9,6],"45":[2,9,6],"46":[2,9,6],"47":[2,9,6],"48":[2,9,6],"49":[2,9,6],"50":[2,9,6],"51":[2,9,6],"52":[2,9,6],"53":[2,9,6],"54":[2,9,6],"55":[2,9,6],"56":[2,9,6],"57":[2,9,6],"58":[2,11,6],"59":[2,11,6],"60":[2,10,6],"61":[2,11,6],"62":[2,10,6],"63":[2,10,6],"64":[2,11,6],"65":[2,11,6],"66":[2,11,6],"67":[2,11,6],"68":[2,12,6],"69":[2,12,6],"70":[2,12,6],"71":[2,12,6],"72":[2,12,6],"73":[2,12,6],"74":[2,12,6],"75":[2,12,6],"76":[2,12,6],"77":[2,12,6],"78":[2,12,6],"79":[2,12,6],"80":[2,12,6],"81":[2,12,6],"82":[2,12,6],"83":[2,12,6],"84":[2,12,6],"85":[2,12,6],"86":[2,12,6],"87":[2,12,6],"88":[2,12,6],"89":[2,10,6],"90":[2,12,6],"91":[2,12,6],"92":[2,12,6],"93":[2,10,6],"94":[2,10,6],"95":[2,13,6],"96":[2,13,6],"97":[2,10,6],"98":[2,13,6],"99":[2,13,6],"100":[2,13,6],"101":[2,13,6],"102":[2,13,6],"103":[2,13,6],"104":[2,13,6],"105":[2,10,6],"106":[2,13,6],"107":[2,13,6],"108":[2,10,6],"109":[2,14,6],"110":[2,14,6],"111":[2,14,6],"112":[2,14,6],"113":[2,14,6],"114":[2,14,6],"115":[2,14,6],"116":[2,14,6],"117":[2,14,6],"118":[2,14,6],"119":[2,14,6],"120":[2,14,6],"121":[2,14,6],"122":[2,10,6],"123":[2,14,6],"124":[2,10,6],"125":[2,10,6],"126":[2,14,6],"127":[2,14,6],"128":[2,14,6],"129":[2,14,6],"130":[2,14,6],"131":[2,14,6],"132":[2,14,6],"133":[2,14,6],"134":[2,14,6],"135":[2,10,6],"136":[2,10,6],"137":[2,14,6],"138":[2,14,6],"139":[2,14,6],"140":[2,14,6],"141":[2,14,6],"142":[2,14,6],"143":[2,14,6],"144":[2,15,6],"145":[2,0,6],"146":[2,0,6],"147":[2,0,6],"148":[2,0,6],"149":[2,6,6],"150":[2,6,6],"151":[2,6,6],"152":[2,10,6],"153":[2,6,6],"154":[2,6,6],"155":[2,6,6],"156":[2,6,6],"157":[2,6,6],"158":[2,6,6],"159":[2,10,6],"160":[2,6,6],"161":[2,6,6],"162":[2,6,6],"163":[2,10,6],"164":[2,6,6],"165":[2,6,6],"166":[2,6,6],"167":[2,6,6],"168":[2,6,6],"169":[2,3,6],"170":[2,3,6],"171":[2,3,6],"172":[2,3,6],"173":[2,3,6],"174":[2,3,6],"175":[2,3,6],"176":[2,3,6],"177":[2,7,6],"178":[2,7,6],"179":[2,7,6],"180":[2,7,6],"181":[2,7,6],"182":[2,7,6],"183":[2,7,6],"184":[2,7,6],"185":[2,7,6],"186":[2,7,6],"187":[2,7,6],"188":[2,7,6],"189":[2,7,6],"190":[2,7,6],"191":[2,7,6],"192":[2,7,6],"193":[2,7,6],"194":[2,7,6],"195":[2,7,6],"196":[2,7,6],"197":[2,7,6],"198":[2,7,6],"199":[2,7,6],"200":[2,7,6],"201":[2,7,6],"202":[1,16,0],"203":[2,7,6],"204":[2,7,6],"205":[2,7,6],"206":[2,7,6],"207":[2,7,6],"208":[2,7,6],"209":[2,7,6],"210":[2,7,6],"211":[2,7,6],"212":[2,7,6],"213":[2,7,6],"214":[2,7,6],"215":[2,7,6],"216":[2,7,6],"217":[2,7,6],"218":[0],"219":[2,7,6],"220":[0],"221":[2,7,6],"222":[2,7,6],"223":[2,7,6],"224":[2,7,6],"225":[2,7,6],"226":[0],"227":[2,7,6],"228":[2,7,6],"229":[0],"230":[2,7,6],"231":[2,7,6],"232":[2,7,6],"233":[2,7,6],"234":[0],"235":[2,7,6],"236":[2,10,6],"237":[2,7,6],"238":[2,7,6],"239":[2,7,6],"240":[2,7,6],"241":[2,7,6],"242":[2,7,6],"243":[2,7,6],"244":[2,7,6],"245":[2,7,6],"246":[2,17,6],"247":[2,17,6],"248":[2,17,6],"249":[2,10,6],"250":[2,10,6],"251":[2,17,6],"252":[2,17,6],"253":[2,10,6],"254":[2,10,6],"255":[2,17,6],"256":[2,17,6],"257":[2,17,6],"258":[2,11,6],"259":[2,11,6],"260":[2,12,6],"261":[2,12,6],"262":[2,12,6],"263":[2,12,6],"264":[2,12,6],"265":[2,12,6],"266":[2,12,6],"267":[2,12,6],"268":[2,12,6],"269":[2,14,6],"270":[2,14,6],"271":[2,14,6],"272":[2,14,6],"273":[2,14,6],"274":[2,14,6],"275":[2,15,6],"276":[2,0,6],"277":[2,0,6],"278":[2,0,6],"279":[2,6,6],"280":[2,6,6],"281":[2,6,6],"282":[0],"283":[0],"284":[0],"285":[0],"286":[0],"287":[2,10,6],"288":[2,10,6],"289":[2,7,6],"290":[2,17,6],"291":[2,17,6],"292":[2,17,6]}};
+  var en = /^[/]en([/]|$)/.test(location.pathname) || (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+  var LABEL = en ? 'Contact' : 'Kontakt', FEHLT = en ? 'missing' : 'fehlt';
+  function beleg(t) {
+    if (!en) return t;
+    return t.replace(/^Drucksache /, 'Parliamentary paper ').replace(', Stand ', ', as of ').replace('Zuständigkeit nicht belegt', 'Responsibility not documented');
+  }
+  function daten(id) {
+    var o = K.o[String(id)];
+    if (!o) return null;
+    if (!o[0]) return { stufe: 0 };
+    return { stufe: o[0], name: K.s[o[1]][0], url: K.s[o[1]][1], beleg: beleg(K.b[o[2]]) };
+  }
+  function el(tag, klasse, text) { var e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; }
+  function link(d) {
+    var a = el('a', '', d.name);
+    a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.title = d.name + (en ? ' (opens in a new window)' : ' (öffnet in einem neuen Fenster)');
+    return a;
+  }
+  // Popup: Zeile mit Beschriftung. Datenliste: nur der Wert, die Beschriftung steht im Raster.
+  function zeile(d) {
+    var z = el('div', 'ne-pop-kontakt');
+    z.appendChild(el('span', 'ne-pop-kontakt__l', LABEL + ': '));
+    if (!d.stufe) { z.appendChild(document.createTextNode(FEHLT)); return z; }
+    z.appendChild(link(d));
+    z.appendChild(el('span', 'ne-pop-kontakt__hinweis', d.beleg));
+    return z;
+  }
+  function wert(id) {
+    var d = daten(id);
+    if (!d) return null;
+    var w = el('span', 'ne-dg__kontakt');
+    if (!d.stufe) { w.appendChild(document.createTextNode(FEHLT)); return w; }
+    w.appendChild(link(d));
+    w.appendChild(el('span', 'ne-dg__kontakt__hinweis', d.beleg));
+    return w;
+  }
+  window.neKontakt = { daten: daten, wert: wert, label: LABEL, belegt: function (id) { var d = daten(id); return !!(d && d.stufe === 1); } };
+
+  // Welche Objekte stehen im Popup? Beim Klick auf die Karte die Objekte unter dem Zeiger merken (gleiche Ebenen wie im Karten Code).
+  var ids = [];
+  function idsBei(e) {
+    var m = window.neMap;
+    if (!m) return [];
+    var L = ['g1-leerstand-gebaeude-flaeche', 'g3-leerstand-hinweis-punkt'].filter(function (i) { return m.getLayer(i); });
+    var f = m.queryRenderedFeatures(e.point, { layers: L })[0];
+    if (!f) return [];
+    if (f.layer.id === 'g1-leerstand-gebaeude-flaeche') return [String(f.properties.id)];
+    return String(f.properties.objekte || '').split(',').filter(Boolean);
+  }
+  function verbinde() {
+    var m = window.neMap;
+    if (!m || m._neKontakt) return !!m;
+    m._neKontakt = true;
+    m.on('click', function (e) { ids = idsBei(e); });
+    return true;
+  }
+  if (!verbinde()) {
+    window.addEventListener('ne-karte-bereit', verbinde);
+    var n = 0, t = setInterval(function () { if (verbinde() || n++ > 60) clearInterval(t); }, 500);
+  }
+  var KOPF = /^(Öffentliche Fläche|Public area|Leerstandsobjekte|Vacant properties|[0-9]+ Leerstandsobjekte auf einem Flurstück|[0-9]+ vacant properties on one parcel)$/;
+  function norm(s) { return String(s || '').replace(/\s+/g, ' ').replace(/^ | $/g, ''); }
+  function ergaenze(wurzel) {
+    if (!wurzel.querySelectorAll) return;
+    var titel = [].filter.call(wurzel.querySelectorAll('.ne-pop-titel'), function (t) { return !KOPF.test(norm(t.textContent)); });
+    if (!titel.length || titel.some(function (t) { return t.getAttribute('data-kontakt'); })) return;
+    titel.forEach(function (t) { t.setAttribute('data-kontakt', '1'); });
+    // Nur bei eindeutiger Zuordnung (gleich viele Titel wie gemerkte Objekte), sonst keine Zeile statt einer falschen
+    if (titel.length !== ids.length) return;
+    titel.forEach(function (t, i) {
+      var d = daten(ids[i]);
+      if (!d) return;
+      var ref = t.nextSibling;
+      if (ref && ref.classList && ref.classList.contains('ne-pop-mehr')) ref = ref.nextSibling;   // hinter dem Link Mehr Daten
+      t.parentNode.insertBefore(zeile(d), ref);
+    });
+    // Die feste Zeile »Zuständige Stelle: Information fehlt« des Karten Codes ersetzt jetzt die Kontakt Zeile. Auch in der englischen Fassung.
+    [].slice.call(wurzel.querySelectorAll('.ne-pg-l')).forEach(function (l) {
+      if (/^(Zuständige Stelle|Responsible body):?$/.test(norm(l.textContent))) {
+        var w = l.nextElementSibling;
+        if (w && w.classList.contains('ne-pg-z')) w.parentNode.removeChild(w);
+        l.parentNode.removeChild(l);
+      }
+    });
+  }
+  new MutationObserver(function (liste) {
+    liste.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) ergaenze(n); }); });
+  }).observe(document.body, { childList: true, subtree: true });
+})();
+</script>

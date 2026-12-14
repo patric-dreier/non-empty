@@ -1,0 +1,99 @@
+<style>
+/* Tablet (768 bis 991 px): Ueberfilter Chip Filter mit Aufklappmenue. Auf dem Handy (bis 767 px) gilt das Menue aus den Klassen (ne-pille, ne-gruppe, ne-chip ...), auf dem Desktop bleibt alles wie es war. Stand 20.11.2026 */
+@keyframes neFbEin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (min-width:768px) and (max-width:991px){
+/* Ueberfilter: ein Chip Filter, mittig ueber der Pille, daneben der Anleitung Button */
+.ne-filterbox{display:flex!important;flex-direction:column;align-items:stretch;position:absolute;left:10px;right:10px;bottom:180px;gap:8px;pointer-events:none}
+.ne-filterbox__panel{display:none!important}
+.ne-filterbox--offen .ne-filterbox__panel{display:flex!important;flex-direction:column;gap:6px;max-height:calc(100vh - 300px);max-height:calc(100dvh - 300px);min-height:0;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;animation:neFbEin .22s ease}
+.ne-filterbox__hinweis{display:block!important;flex:none;margin:0;padding:8px 12px;border-radius:9px;background:#d9d9d9;font-family:alpina;font-size:12px;line-height:1.3;color:#000}
+.ne-chip--filter{display:flex!important;flex:none;pointer-events:auto;width:min(154px,calc(50vw - 14px));margin-left:calc(50% - min(154px,calc(50vw - 14px)) - 4px);touch-action:manipulation!important}
+.ne-chip--filter .ne-plus{left:auto!important;right:12px}
+.ne-filterbox--offen .ne-chip--filter{background:#cac4c4}
+.ne-filterbox--offen .ne-chip--filter .ne-plus{transform:rotate(45deg)}
+.ne-gruppe--legende{left:calc(50% + 4px)!important;right:auto!important}
+.ne-gruppe--legende .ne-chip{width:min(154px,calc(50vw - 14px))}
+/* die drei Filter stehen untereinander, jeder klappt unter seinem Chip auf */
+.ne-filterbox .ne-gruppe{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:100%;flex:none;z-index:auto}
+.ne-filterbox .ne-gruppe .ne-chip{width:100%!important;box-sizing:border-box;padding-right:44px;touch-action:manipulation!important}
+.ne-filterbox .ne-gruppe .ne-plus{left:auto!important;right:12px}
+.ne-filterbox .ne-liste{position:static!important;display:none;margin:4px 0 0;visibility:visible!important;pointer-events:auto!important}
+.ne-filterbox .ne-gruppe--offen .ne-liste{display:block;animation:neFbEin .22s ease}
+.ne-filterbox .ne-eintrag{height:auto;margin-top:3px;opacity:1!important;transform:none!important;transition:none!important}
+.ne-filterbox .ne-eintrag__knopf{width:100%;height:auto;min-height:32px;box-sizing:border-box;padding:6px 14px;gap:12px;white-space:normal;text-align:left}
+.ne-filterbox .ne-eintrag__text{white-space:normal;text-decoration-thickness:1px}
+/* Chip Filter mittig ueber der Pille (frueher Embed Filter Chip Handy) */
+html body main .ne-chip--filter{margin-left:calc(50% - min(154px,calc(50vw - 14px)) / 2)!important}
+}
+@media (max-width:991px){
+/* Glossar als Akkordeon: die Begriffe in eckigen Klammern sind unterstrichen und klappen den Text darunter auf */
+.ne-glossar__begriff{text-decoration:underline;text-decoration-thickness:1px;text-underline-position:from-font;cursor:pointer}
+.ne-glossar__eintrag>span:not(.ne-glossar__begriff){display:none;margin-top:.4em;white-space:normal}
+.ne-glossar__eintrag.ne-gl--offen>span:not(.ne-glossar__begriff){display:block;animation:neFbEin .22s ease}
+}
+</style>
+<script>
+(function () {
+  var mq = window.matchMedia('(max-width:991px)');
+  function mobil() { return mq.matches; }
+  function onChange(f) { if (mq.addEventListener) mq.addEventListener('change', f); else if (mq.addListener) mq.addListener(f); }
+
+  // Ueberfilter (nur Handy und Tablet)
+  var box = document.querySelector('.ne-filterbox');
+  var chip = box && box.querySelector('.ne-chip--filter');
+  function boxZu() {
+    if (!box) return;
+    box.classList.remove('ne-filterbox--offen');
+    if (chip) chip.setAttribute('aria-expanded', 'false');
+  }
+  if (box && chip) {
+    chip.addEventListener('click', function () {
+      var o = box.classList.toggle('ne-filterbox--offen');
+      chip.setAttribute('aria-expanded', o ? 'true' : 'false');
+    });
+    // Auf dem Handy werden die Chips der drei Filter nicht verschoben, nur angetippt
+    box.addEventListener('pointerdown', function (e) {
+      if (mobil() && e.target.closest && e.target.closest('.ne-gruppe .ne-chip')) e.stopPropagation();
+    }, true);
+    document.addEventListener('pointerdown', function (e) {
+      if (!mobil() || !box.classList.contains('ne-filterbox--offen')) return;
+      if (e.target.closest && e.target.closest('.ne-filterbox, .ne-ui--zwei')) return;
+      boxZu();
+    }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') boxZu(); });
+    onChange(function () { if (!mobil()) boxZu(); });
+  }
+
+  // Glossar als Akkordeon (nur Handy und Tablet)
+  function glossar() {
+    var an = mobil();
+    [].forEach.call(document.querySelectorAll('.ne-glossar__begriff'), function (b) {
+      if (an) {
+        var e = b.closest('.ne-glossar__eintrag');
+        b.setAttribute('role', 'button'); b.setAttribute('tabindex', '0');
+        b.setAttribute('aria-expanded', e && e.classList.contains('ne-gl--offen') ? 'true' : 'false');
+      } else {
+        b.removeAttribute('role'); b.removeAttribute('tabindex'); b.removeAttribute('aria-expanded');
+      }
+    });
+  }
+  function umschalten(b) {
+    var e = b.closest('.ne-glossar__eintrag');
+    if (!e) return;
+    var o = e.classList.toggle('ne-gl--offen');
+    b.setAttribute('aria-expanded', o ? 'true' : 'false');
+  }
+  document.addEventListener('click', function (ev) {
+    if (!mobil()) return;
+    var b = ev.target.closest && ev.target.closest('.ne-glossar__begriff');
+    if (b) umschalten(b);
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (!mobil() || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+    var b = ev.target.closest && ev.target.closest('.ne-glossar__begriff');
+    if (b) { ev.preventDefault(); umschalten(b); }
+  });
+  glossar();
+  onChange(glossar);
+})();
+</script>

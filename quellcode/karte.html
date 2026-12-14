@@ -1,0 +1,231 @@
+<style>
+  html, body { margin: 0; padding: 0; }
+  #ne-sat, #ne-karte { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100dvh; }
+  #ne-sat { z-index: 1; filter: url(#ne-satfilter); pointer-events: none; }
+  #ne-karte { z-index: 2; }
+  /* Normalfall: Der Look wird per WebGL berechnet (gleich in allen Browsern). Die Satellitenkarte liegt dann unsichtbar darunter. */
+  html.ne-gl #ne-sat { z-index: 0; filter: none; }
+  /* Rueckfall fuer Safari und iOS: SVG Filter greifen dort nicht auf HTML. Ersatz mit CSS Filterfunktionen */
+  html.ne-webkit #ne-sat { filter: grayscale(1) contrast(1.4419) brightness(1.5274) brightness(0.66) sepia(0.2399) hue-rotate(187.33deg) saturate(1.2624); }
+  /* Popup: Titel in Areal Bold, darunter Zeilen in zwei Spalten, links die Angabe (Alpina Bold), rechts der Wert (Alpina). Gruppen durch Leerraum getrennt. */
+  .mapboxgl-popup-content { padding: 18px 22px 20px; border-radius: 3px; font-family: alpina, 'Courier New', monospace; color: #000; }
+  .mapboxgl-popup-close-button { font-family: alpina, 'Courier New', monospace; font-size: 22px; font-weight: 300; line-height: 1; color: #000; padding: 6px 11px; }
+  .ne-pop-liste { max-height: 70vh; overflow-y: auto; padding-right: 6px; }
+  .ne-pop-titel { margin: 0 0 16px; padding-right: 22px; font: 700 15px/1.15 Areal, Arial, sans-serif; }
+  .ne-pop-titel.ne-pop-unter { margin-top: 22px; }
+  .ne-pg { display: grid; grid-template-columns: 42% 1fr; column-gap: 12px; row-gap: 3px; margin-bottom: 14px; }
+  .ne-pg-l { font: 700 12px/1.3 alpina, 'Courier New', monospace; }
+  .ne-pg-z { font: 400 12px/1.3 alpina, 'Courier New', monospace; }
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="ne-satfilter" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+    <feColorMatrix type="matrix" values="0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 1 0"/>
+    <feComponentTransfer>
+      <feFuncR type="table" tableValues="0 0.0165 0.0419 0.0906 0.1419 0.1995 0.292 0.4222 0.5406 0.6077 0.6523 0.6745 0.6745 0.6745 0.6745 0.6745 0.6745"/>
+      <feFuncG type="table" tableValues="0 0.0169 0.0438 0.0946 0.1472 0.2068 0.3017 0.4353 0.5558 0.626 0.6709 0.6941 0.6941 0.6941 0.6941 0.6941 0.6941"/>
+      <feFuncB type="table" tableValues="0 0.02 0.0505 0.1052 0.1634 0.228 0.3295 0.4711 0.5986 0.6738 0.7236 0.7528 0.7529 0.7529 0.7529 0.7529 0.7529"/>
+    </feComponentTransfer>
+  </filter>
+</svg>
+<div id="ne-sat"></div>
+<div id="ne-karte"></div>
+<script>
+  (function () {
+    // Karte nur auf der Startseite (Englisch auf /, Deutsch auf /de)
+    if (!/^\/(de|en)?\/*$/.test(location.pathname)) {
+      document.getElementById('ne-sat').remove();
+      document.getElementById('ne-karte').remove();
+      return;
+    }
+    // Rueckfall (nur falls WebGL Nachbearbeitung nicht klappt): WebKit (Safari, iOS) bekommt CSS Filterfunktionen, andere den SVG Filter. Test: ?webkit
+    var ua = navigator.userAgent;
+    var apple = (navigator.vendor || '').indexOf('Apple') === 0 || 'GestureEvent' in window || /iPhone|iPad|iPod/.test(ua) ||
+      (/Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Firefox|Android/.test(ua));
+    function rueckfall() { if (apple || location.search.indexOf('webkit') > -1) document.documentElement.classList.add('ne-webkit'); }
+    mapboxgl.accessToken = 'DEIN_MAPBOX_TOKEN';
+    // Startansicht: Fernsehturm in der Mitte des Fensters
+    var FERNSEHTURM = [13.40942, 52.52083];
+    var ZOOM = 15;
+
+    // Karte unten: Satellit, nur Anzeige, mit Farbfilter (Figma Look)
+    var sat = new mapboxgl.Map({
+      container: 'ne-sat', style: 'mapbox://styles/mapbox/satellite-v9',
+      center: FERNSEHTURM, zoom: ZOOM, interactive: false, attributionControl: false, fadeDuration: 0, preserveDrawingBuffer: true
+    });
+
+    // Look als Tabelle: je Grauwert 0, 1/16 ... 1 ein Wert pro Kanal (aus der Figma Messung). Die Satellitenkarte wird als Textur gelesen,
+    // zu Grau gerechnet, per Tabelle eingefaerbt und auf ein eigenes Canvas gezeichnet.
+    var LUT = [[0,0.0165,0.0419,0.0906,0.1419,0.1995,0.292,0.4222,0.5406,0.6077,0.6523,0.6745,0.6745,0.6745,0.6745,0.6745,0.6745],
+      [0,0.0169,0.0438,0.0946,0.1472,0.2068,0.3017,0.4353,0.5558,0.626,0.6709,0.6941,0.6941,0.6941,0.6941,0.6941,0.6941],
+      [0,0.02,0.0505,0.1052,0.1634,0.228,0.3295,0.4711,0.5986,0.6738,0.7236,0.7528,0.7529,0.7529,0.7529,0.7529,0.7529]];
+    // Blauanteil: 0 = Look wie in Figma gemessen, je groesser, desto blauer (Rot wird um BLAU, Gruen um BLAU/2 abgesenkt, Blau bleibt)
+    var BLAU = 0.06;
+    LUT[0] = LUT[0].map(function (v) { return v * (1 - BLAU); });
+    LUT[1] = LUT[1].map(function (v) { return v * (1 - BLAU / 2); });
+    function satLook(m) {
+      var cv = document.createElement('canvas');
+      cv.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100vh;height:100dvh;z-index:1;pointer-events:none';
+      var gl = cv.getContext('webgl', { alpha: false, antialias: false });
+      if (!gl) return false;
+      function sh(t, src) { var x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error('shader'); return x; }
+      var pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 uv;void main(){uv=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}'));
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n' +
+        'uniform sampler2D img;uniform sampler2D lut;varying vec2 uv;void main(){vec3 c=texture2D(img,vec2(uv.x,1.0-uv.y)).rgb;' +
+        'float l=dot(c,vec3(0.299,0.587,0.114));gl_FragColor=vec4(texture2D(lut,vec2((l*16.0+0.5)/17.0,0.5)).rgb,1.0);}'));
+      gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link');
+      gl.useProgram(pr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+      var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      function tex(u) {
+        var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t);
+        [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]
+          .forEach(function (a) { gl.texParameteri(gl.TEXTURE_2D, a[0], a[1]); });
+        return t;
+      }
+      var imgTex = tex(0); tex(1);
+      var lut = new Uint8Array(68);
+      for (var i = 0; i < 17; i++) for (var k = 0; k < 3; k++) { lut[i * 4 + k] = Math.round(LUT[k][i] * 255); lut[i * 4 + 3] = 255; }
+      gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 17, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, lut);
+      gl.uniform1i(gl.getUniformLocation(pr, 'img'), 0); gl.uniform1i(gl.getUniformLocation(pr, 'lut'), 1);
+      document.body.appendChild(cv);
+      document.documentElement.classList.add('ne-gl');
+      m.on('render', function () {
+        var s = m.getCanvas(); if (!s.width || !s.height) return;
+        if (cv.width !== s.width || cv.height !== s.height) { cv.width = s.width; cv.height = s.height; gl.viewport(0, 0, s.width, s.height); }
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      });
+      return true;
+    }
+    var glOk = false;
+    if (location.search.indexOf('rueckfall') < 0) { try { glOk = satLook(sat); } catch (e) { glOk = false; document.documentElement.classList.remove('ne-gl'); } }
+    if (!glOk) rueckfall();
+
+    // Karte oben: unsere Daten ohne Basiskarte, bedienbar. Mapbox Logo oben links, damit es nicht unter dem Menue verschwindet.
+    var map = new mapboxgl.Map({
+      container: 'ne-karte', style: 'mapbox://styles/patricdreier/cmwbuka3k00a001sh0iiz9psg',
+      center: FERNSEHTURM, zoom: ZOOM, attributionControl: false, logoPosition: 'top-left'
+    });
+    window.neMap = map;   // fuer die Filtermenues auf der Seite
+    map.addControl(new mapboxgl.AttributionControl({ compact: true, customAttribution: '© Maxar' }));
+    map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+
+    function sync() {
+      sat.jumpTo({ center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() });
+    }
+    map.on('move', sync);
+    sync();
+
+    // Orientierungspunkte als Beschriftung (weitere Punkte hier ergaenzen)
+    var ORIENTIERUNG = [{ name: 'Fernsehturm', lngLat: FERNSEHTURM }];
+    map.on('load', function () {
+      map.addSource('orientierung', {
+        type: 'geojson',
+        data: {
+          type: 'FeatureCollection',
+          features: ORIENTIERUNG.map(function (o) {
+            return { type: 'Feature', properties: { name: o.name }, geometry: { type: 'Point', coordinates: o.lngLat } };
+          })
+        }
+      });
+      map.addLayer({
+        id: 'orientierung-punkt', type: 'circle', source: 'orientierung', minzoom: 11,
+        paint: { 'circle-radius': 4, 'circle-color': '#ffffff', 'circle-stroke-color': '#14161a', 'circle-stroke-width': 1.5 }
+      });
+      map.addLayer({
+        id: 'orientierung-name', type: 'symbol', source: 'orientierung', minzoom: 11,
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 11, 12, 16, 16],
+          'text-anchor': 'left', 'text-offset': [0.9, 0], 'text-allow-overlap': true
+        },
+        paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(20,22,26,0.9)', 'text-halo-width': 1.8 }
+      });
+      window.dispatchEvent(new Event('ne-karte-bereit'));   // Karte und Style sind geladen
+    });
+
+    // ---- Popup (Stand 12.11.2026). Keine Bewertung, fehlende Angaben heissen "Information fehlt". ----
+    var STAND = '11.11.2026';
+    var FLAECHEN = ['a1-eigentum-land-berlin', 'a2-eigentum-bund', 'a3-eigentum-anderes-bundesland'];
+    function datum(s) { var m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(s || ''); return m ? (m[3] ? m[3] + '.' : '') + m[2] + '.' + m[1] : s; }
+    function m2(n) { return n > 0 ? Number(n).toLocaleString('de-DE') + ' m²' : ''; }
+    function fehlt(w) { return (w === undefined || w === null || w === '' || w === 'unbekannt' || w === 'Keine bekannt') ? 'Information fehlt' : w; }
+    function el(tag, klasse, text) { var e = document.createElement(tag); if (klasse) e.className = klasse; if (text !== undefined) e.textContent = text; return e; }
+    // Eine Gruppe von Zeilen: links die Angabe (bold, mit Doppelpunkt), rechts der Wert. Leere Werte entfallen.
+    function gruppe(raster, zeilen) {
+      zeilen = zeilen.filter(function (z) { return z[1] !== undefined && z[1] !== null && z[1] !== ''; });
+      if (!zeilen.length) return;
+      var g = el('div', 'ne-pg');
+      zeilen.forEach(function (z) { g.appendChild(el('div', 'ne-pg-l', z[0] + ':')); g.appendChild(el('div', 'ne-pg-z', z[1])); });
+      raster.appendChild(g);
+    }
+    function leerstand(raster, p) {
+      gruppe(raster, [['Größe', m2(p.groesse_m2) || 'Information fehlt'], ['Leerstand seit', fehlt(datum(p.leerstand_seit))],
+        ['Was ist geplant?', fehlt(p.nachnutzung)], ['Zuständige Stelle', 'Information fehlt']]);
+      gruppe(raster, [['Eigentum', p.eigentum], ['Bezirk', p.bezirk]]);
+      gruppe(raster, [['Art', p.typ === 'dokumentiert' ? 'Dokumentiert' : 'Hinweis, nicht geprüft'],
+        ['Leerstandsdauer', fehlt(p.leerstand_dauer)], ['Sicherheit der Angabe', p.konfidenz]]);
+      gruppe(raster, [['Quelle', p.quelle ? p.quelle + (p.quelldatum ? ', Stand ' + datum(p.quelldatum) : '') : '']]);
+    }
+    function kataster(raster, p) {
+      if (!p) return;
+      gruppe(raster, [['Flurstück', String(p.fsk || '').replace(/_+$/, '')], ['Größe des Flurstücks', m2(p.flaeche_m2)],
+        ['Nutzung laut Stadtstruktur', p.nutzung],
+        ['Bebauungsplan', p.bplan_festgesetzt ? 'festgesetzt, ' + p.bplan_festgesetzt : p.bplan_im_verfahren ? 'im Verfahren, ' + p.bplan_im_verfahren : 'keiner'],
+        ['Fördergebiet', p.quartiersmanagement || p.sozialer_zusammenhalt || 'keines'], ['Planungsraum', p.planungsraum]]);
+    }
+    function flaecheAm(punkt) { return (map.queryRenderedFeatures(punkt, { layers: FLAECHEN.filter(function (i) { return map.getLayer(i); }) })[0] || {}).properties; }
+    function flaecheMitFsk(fsk) {
+      var l = map.queryRenderedFeatures({ layers: FLAECHEN.filter(function (i) { return map.getLayer(i); }) }).filter(function (f) { return f.properties.fsk === fsk; });
+      return l[0] && l[0].properties;
+    }
+    function oeffnen(lngLat, inhalt) {
+      var box = el('div', 'ne-pop-liste'); box.appendChild(inhalt);
+      new mapboxgl.Popup({ maxWidth: '400px' }).setLngLat(lngLat).setDOMContent(box).addTo(map);
+    }
+    function objektPopup(e, p) {
+      var k = el('div'); k.appendChild(el('div', 'ne-pop-titel', p.name || 'Leerstandsobjekt'));
+      leerstand(k, p); kataster(k, flaecheAm(e.point));
+      oeffnen(e.lngLat, k);
+    }
+    // Kreis: alle Objekte des Flurstuecks aus den Punkten der Quelle holen
+    function kreisPopup(e, f) {
+      var ids = String(f.properties.objekte || '').split(','), haben = {};
+      map.querySourceFeatures('composite', { sourceLayer: 'leerstand_oeff_v1', filter: ['==', ['get', 'darstellung'], 'punkt'] })
+        .forEach(function (x) { haben[x.properties.id] = x.properties; });
+      var liste = ids.map(function (i) { return haben[i]; }).filter(Boolean);
+      if (liste.length === 1) return objektPopup(e, liste[0]);
+      var k = el('div');
+      k.appendChild(el('div', 'ne-pop-titel', liste.length ? liste.length + ' Leerstandsobjekte auf einem Flurstück' : 'Leerstandsobjekte'));
+      if (!liste.length) k.appendChild(el('div', 'ne-pg-z', 'Karte etwas näher heranzoomen, dann erscheinen die Angaben.'));
+      liste.forEach(function (p, i) {
+        k.appendChild(el('div', 'ne-pop-titel' + (i ? ' ne-pop-unter' : ''), p.name || 'Leerstandsobjekt'));
+        leerstand(k, p);
+      });
+      var r2 = el('div'); kataster(r2, flaecheMitFsk(f.properties.fsk)); k.appendChild(r2);
+      oeffnen(e.lngLat, k);
+    }
+    function flaechePopup(e, f) {
+      var p = f.properties, k = el('div'); k.appendChild(el('div', 'ne-pop-titel', 'Öffentliche Fläche'));
+      gruppe(k, [['Eigentümer', p.eigentuemer], ['Bezirk', p.bezirk]]);
+      kataster(k, p);
+      gruppe(k, [['Quelle', 'Liegenschaftsplan, Stadtstruktur 2021, Bebauungsplanverfahren, Geoportal Berlin, Stand ' + STAND]]);
+      oeffnen(e.lngLat, k);
+    }
+
+    map.on('click', function (e) {
+      var ids = ['g1-leerstand-gebaeude-flaeche', 'g3-leerstand-hinweis-punkt'].concat(FLAECHEN).filter(function (id) { return map.getLayer(id); });
+      var f = map.queryRenderedFeatures(e.point, { layers: ids })[0];
+      if (!f) return;
+      if (f.layer.id === 'g1-leerstand-gebaeude-flaeche') objektPopup(e, f.properties);
+      else if (f.layer.id === 'g3-leerstand-hinweis-punkt') kreisPopup(e, f);
+      else flaechePopup(e, f);
+    });
+    map.on('mousemove', function (e) { map.getCanvas().style.cursor = map.queryRenderedFeatures(e.point).length ? 'pointer' : ''; });
+  })();
+</script>

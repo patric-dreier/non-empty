@@ -1,0 +1,260 @@
+<script>
+(function () {
+  // Filter Menue: Klicks, Verschieben der Chips und Anbindung an die Karte. Das Aussehen (Farben, Hover, Zustaende) steht in den Klassen ne-chip, ne-gruppe, ne-eintrag, ne-eintrag__knopf, ne-kreis ... im Designer.
+  var ui = document.querySelector('.ne-ui');
+  if (!ui) return;
+  var IDS = {
+    leerstand: ['gross', 'mittel', 'dauer5', 'vergabe', 'sanierung', 'zwischen', 'info', 'berlin', 'bund', 'laender'],
+    nutzung: ['brache', 'gemeinbedarf', 'wohnen', 'gewerbe', 'gruen', 'bezirke', 'berlin', 'bund', 'laender'],
+    planung: ['festgesetzt', 'verfahren', 'ohne', 'verfahren5', 'ausser']
+  };
+  var gruppen = [].slice.call(ui.querySelectorAll('.ne-gruppe'));
+  var zustand = window.neFilter = {};
+  var unterdruecken = false;
+  // Verschobene Positionen gelten nur fuer die laufende Sitzung. Nach dem Neuladen steht wieder alles an der Figma Position.
+  // d = Desktop (ab 992 px), m = Tablet und Handy (bis 991 px, dort gilt das Handy Layout)
+  var pos = { d: {}, m: {} };
+  try { localStorage.removeItem('ne-chip-positionen'); } catch (e) {}   // frueher gemerkte Positionen verwerfen
+  function stufe() { return window.innerWidth <= 991 ? 'm' : 'd'; }
+  var letzteStufe = stufe();
+
+  function name(g) { var m = g.className.match(/ne-gruppe--([a-z]+)/); return m ? m[1] : ''; }
+  function zeilen(g) { return [].slice.call(g.querySelectorAll('.ne-eintrag')); }
+  // Eigentuemer Eintraege (Land Berlin, Bund, Andere Bundeslaender) und Bezirke (Zusatzebene, Voreinstellung aus) zaehlen nicht zum Kreis am Chip
+  function knoepfe(g) { return zeilen(g).map(function (li) { return li.querySelector('.ne-eintrag__knopf'); }).filter(function (k) { return !k.disabled && !k.classList.contains('ne-eintrag__knopf--eigner') && k.getAttribute('data-ne-filter') !== 'bezirke'; }); }
+  // Kreis am Chip: voll = alle Unterfilter an, halb = einige, leer = keiner
+  function master(g) {
+    var k = g.querySelector('.ne-chip > .ne-kreis'); if (!k) return;
+    var ks = knoepfe(g), an = ks.filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).length;
+    k.classList.toggle('ne-kreis--voll', an > 0 && an === ks.length);
+    k.classList.toggle('ne-kreis--teil', an > 0 && an < ks.length);
+  }
+  function schliessen(g) {
+    g.classList.remove('ne-gruppe--offen');
+    var c = g.querySelector('.ne-chip'); if (c) c.setAttribute('aria-expanded', 'false');
+    zeilen(g).forEach(function (li) { li.style.transitionDelay = '0ms'; });
+  }
+  function oeffnen(g) {
+    gruppen.forEach(function (o) { if (o !== g) schliessen(o); });
+    var z = zeilen(g), r = g.getBoundingClientRect();
+    // Platz oben zu knapp: Untermenue nach unten aufklappen
+    var unten = r.top < z.length * 32 + 8 && (window.innerHeight - r.bottom) > r.top;
+    g.classList.toggle('ne-gruppe--unten', unten);
+    // Zeilen staffeln, von der Chip Seite her: nach oben die unterste zuerst, nach unten die oberste zuerst
+    z.forEach(function (li, i) { li.style.transitionDelay = ((unten ? i : z.length - 1 - i) * 55) + 'ms'; });
+    g.classList.add('ne-gruppe--offen');
+    var c = g.querySelector('.ne-chip'); if (c) c.setAttribute('aria-expanded', 'true');
+  }
+  function setPos(g, l, b, merken) {
+    var r = g.getBoundingClientRect();
+    l = Math.max(0, Math.min(l, window.innerWidth - r.width));
+    b = Math.max(0, Math.min(b, window.innerHeight - r.height));
+    g.style.left = l + 'px'; g.style.bottom = b + 'px'; g.style.right = 'auto';
+    if (merken) pos[stufe()][name(g)] = { l: l, b: b };
+  }
+  // Beim Wechsel zwischen Desktop und Handy: Inline Positionen weg, Position dieser Sitzung fuer die neue Stufe setzen
+  function wiederherstellen() {
+    gruppen.forEach(function (g) {
+      if (!g.classList.contains('ne-gruppe--ziehbar')) return;
+      g.style.left = ''; g.style.bottom = ''; g.style.right = '';
+      var p = pos[stufe()][name(g)];
+      if (p) setPos(g, p.l, p.b, false);
+    });
+  }
+  // Gruppe per Chip verschiebbar, Klick (ohne Ziehen) oeffnet und schliesst weiter
+  function ziehbar(g) {
+    var chip = g.querySelector('.ne-chip'), start = null;
+    g.classList.add('ne-gruppe--ziehbar');
+    chip.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      var r = g.getBoundingClientRect();
+      start = { x: e.clientX, y: e.clientY, l: r.left, b: window.innerHeight - r.bottom, bewegt: false, id: e.pointerId };
+    });
+    chip.addEventListener('pointermove', function (e) {
+      if (!start || e.pointerId !== start.id) return;
+      var dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (!start.bewegt) {
+        if (Math.sqrt(dx * dx + dy * dy) < 5) return;
+        start.bewegt = true; g.classList.add('ne-gruppe--zieht');
+        try { chip.setPointerCapture(e.pointerId); } catch (x) {}
+      }
+      setPos(g, start.l + dx, start.b - dy, false);
+    });
+    function ende(e) {
+      if (!start) return;
+      if (start.bewegt) {
+        setPos(g, start.l + (e.clientX - start.x), start.b - (e.clientY - start.y), true);
+        g.classList.remove('ne-gruppe--zieht');
+        try { chip.releasePointerCapture(e.pointerId); } catch (x) {}
+        unterdruecken = true; setTimeout(function () { unterdruecken = false; }, 60);
+      }
+      start = null;
+    }
+    chip.addEventListener('pointerup', ende);
+    chip.addEventListener('pointercancel', ende);
+  }
+
+  gruppen.forEach(function (g) {
+    var n = name(g), ids = IDS[n] || [];
+    zustand[n] = {};
+    zeilen(g).forEach(function (li, i) {
+      var k = li.querySelector('.ne-eintrag__knopf');
+      var id = ids[i] || String(i);
+      k.setAttribute('data-ne-filter', id);
+      if (/Daten folgen/.test(k.textContent)) { k.disabled = true; }
+      zustand[n][id] = k.getAttribute('aria-pressed') === 'true';
+      k.addEventListener('click', function () {
+        if (k.disabled) return;
+        var an = k.getAttribute('aria-pressed') !== 'true';
+        k.setAttribute('aria-pressed', an ? 'true' : 'false');
+        zustand[n][id] = an;
+        master(g);
+        window.dispatchEvent(new CustomEvent('ne-filter', { detail: { gruppe: n, filter: id, an: an, zustand: zustand } }));
+      });
+    });
+    master(g);
+    var chip = g.querySelector('.ne-chip');
+    if (chip && g.querySelector('.ne-liste')) {
+      chip.addEventListener('click', function () {
+        if (unterdruecken) { unterdruecken = false; return; }
+        if (g.classList.contains('ne-gruppe--offen')) schliessen(g); else oeffnen(g);
+      });
+      // Kreis am Chip: alle Unterfilter der Gruppe an oder aus (Klick oeffnet das Menue nicht)
+      var mk = chip.querySelector(':scope > .ne-kreis');
+      if (mk) mk.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var ks = knoepfe(g), alle = ks.every(function (b) { return b.getAttribute('aria-pressed') === 'true'; });
+        ks.forEach(function (b) { b.setAttribute('aria-pressed', alle ? 'false' : 'true'); zustand[n][b.getAttribute('data-ne-filter')] = !alle; });
+        master(g);
+        window.dispatchEvent(new CustomEvent('ne-filter', { detail: { gruppe: n, filter: '*', an: !alle, zustand: zustand } }));
+      });
+      ziehbar(g);
+    }
+  });
+  wiederherstellen();
+  window.addEventListener('resize', function () {
+    if (stufe() !== letzteStufe) { letzteStufe = stufe(); wiederherstellen(); return; }
+    gruppen.forEach(function (g) { if (g.style.left) setPos(g, parseFloat(g.style.left), parseFloat(g.style.bottom), false); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') gruppen.forEach(schliessen);
+  });
+
+  // Sprache: DE und EN sind zwei feste Links (DE nach /de/, EN nach /). Die aktuelle Fassung wird markiert.
+  var de = /^\/de(\/|$)/.test(location.pathname);
+  var sl = ui.querySelectorAll('.ne-pille__sprache .ne-link');
+  if (sl.length === 2) sl[de ? 0 : 1].setAttribute('aria-current', 'true');
+
+  // ---- Filter an die Karte binden (window.neMap setzt der Kartencode) ----
+  var KARTE = null, BASIS = {};
+  var PARZELLEN = ['a1-eigentum-land-berlin', 'a2-eigentum-bund', 'a3-eigentum-anderes-bundesland', 'b1-nutzung-brache'];
+  // Eigentuemer: Voreinstellung ist ein einheitliches Gelb fuer alles. Wer im Nutzungsmenue Land Berlin, Bund oder Andere Bundeslaender
+  // anklickt, sieht nur diese Eigentuemer, jeweils in ihrer eigenen Farbe (Berlin gelb, Bund orange, andere Laender gruen).
+  var EIGNER = { berlin: 'Land Berlin', bund: 'Bundesrepublik Deutschland', laender: 'Anderes Bundesland' };
+  var EIGNER_LAYER = { berlin: 'a1-eigentum-land-berlin', bund: 'a2-eigentum-bund', laender: 'a3-eigentum-anderes-bundesland' };
+  var FARBE = {};
+  // Gebaeudeumrisse (je Objekt, immer sichtbar) und Kreise (je Flurstueck, g3). g4 gibt es seit den Gruppenkreisen nicht mehr, fehlende Layer werden uebersprungen.
+  var LEERSTAND = ['g1-leerstand-gebaeude-flaeche', 'g2-leerstand-gebaeude-kontur', 'g4-leerstand-dokumentiert-punkt'];
+  var KREISE = ['g3-leerstand-hinweis-punkt'];
+  // Eigentuemer im Leerstandsmenue: Menue Id, Wert im Tileset (eigentum) und Buchstabe in den Zaehlern c<G><D><N><E>
+  var LEERSTAND_EIGNER = { berlin: ['Land Berlin', 'b'], bund: ['Bund', 'n'], laender: ['Anderes Bundesland', 'l'] };
+  var LEERSTAND_IDS = ['gross', 'mittel', 'dauer5', 'vergabe', 'sanierung', 'zwischen', 'info'];
+  // Zuordnung der Nutzungsarten (Stadtstruktur) zu den fuenf Gruppen; Gewaesser bleiben immer sichtbar
+  var NUTZUNG = {
+    brache: ['Brachfläche, Mischbestand aus Wiesen, Gebüschen und Bäumen', 'Brachfläche, wiesenartiger Vegetationsbestand', 'Brachfläche, vegetationsfrei', 'Baustelle'],
+    gemeinbedarf: ['Gemeinbedarfs- und Sondernutzung'],
+    wohnen: ['Wohnnutzung', 'Mischnutzung', 'Wochenendhaus- und kleingartenähnliche Nutzung'],
+    gewerbe: ['Gewerbe- und Industrienutzung, großflächiger Einzelhandel', 'Kerngebietsnutzung', 'Verkehrsfläche (ohne Straßen)', 'Ver- und Entsorgung', 'Stadtplatz / Promenade'],
+    gruen: ['Park / Grünfläche', 'Wald', 'Kleingartenanlage', 'Grünland', 'Ackerland', 'Friedhof', 'Sportnutzung', 'Baumschule / Gartenbau']
+  };
+  function an(n, id) { return !!(zustand[n] && zustand[n][id]); }
+  function oder(l) { return l.length === 1 ? l[0] : ['any'].concat(l); }
+  function setze(ids, extras) {
+    ids.forEach(function (id) {
+      if (!KARTE.getLayer(id)) return;
+      if (!(id in BASIS)) BASIS[id] = KARTE.getFilter(id) || null;
+      var t = [BASIS[id]].concat(extras).filter(Boolean);
+      KARTE.setFilter(id, t.length === 0 ? null : t.length === 1 ? t[0] : ['all'].concat(t));
+    });
+  }
+  // Eigentuemer Farben: keiner gewaehlt = alle Flaechen im Gelb von Land Berlin, sonst nur die gewaehlten in ihrer eigenen Farbe
+  function eigentuemer() {
+    var gewaehlt = Object.keys(EIGNER).filter(function (k) { return an('nutzung', k); });
+    var gelb = EIGNER_LAYER.berlin;
+    Object.keys(EIGNER_LAYER).forEach(function (k) {
+      var id = EIGNER_LAYER[k];
+      if (!KARTE.getLayer(id)) return;
+      if (!(id in FARBE)) FARBE[id] = { c: KARTE.getPaintProperty(id, 'fill-color'), o: KARTE.getPaintProperty(id, 'fill-opacity'), a: KARTE.getPaintProperty(id, 'fill-antialias') };
+      var f = FARBE[id], b = FARBE[gelb] || f;
+      if (!gewaehlt.length) {
+        KARTE.setLayoutProperty(id, 'visibility', 'visible');
+        KARTE.setPaintProperty(id, 'fill-color', b.c);
+        KARTE.setPaintProperty(id, 'fill-opacity', b.o);
+        KARTE.setPaintProperty(id, 'fill-antialias', false);
+      } else {
+        KARTE.setLayoutProperty(id, 'visibility', gewaehlt.indexOf(k) >= 0 ? 'visible' : 'none');
+        KARTE.setPaintProperty(id, 'fill-color', f.c);
+        KARTE.setPaintProperty(id, 'fill-opacity', f.o);
+        KARTE.setPaintProperty(id, 'fill-antialias', f.a === undefined ? null : f.a);
+      }
+    });
+    return gewaehlt.length ? ['in', ['get', 'eigentuemer'], ['literal', gewaehlt.map(function (k) { return EIGNER[k]; })]] : null;
+  }
+  function anwenden() {
+    if (!KARTE) return;
+    // Nutzung: abgewaehlte Gruppen ausblenden (alle abgewaehlt = keine Nutzflaeche mehr sichtbar, Gewaesser bleiben)
+    var weg = [];
+    Object.keys(NUTZUNG).forEach(function (id) { if (!an('nutzung', id)) weg = weg.concat(NUTZUNG[id]); });
+    var nutzungAus = Object.keys(NUTZUNG).every(function (id) { return !an('nutzung', id); });
+    var exN = weg.length ? ['!', ['in', ['coalesce', ['get', 'nutzung'], ''], ['literal', weg]]] : null;
+    // Planungsrecht: nichts angehakt = alles, sonst nur Flaechen mit einem der angehakten Zustaende
+    var fest = ['!=', ['coalesce', ['get', 'bplan_festgesetzt'], ''], ''];
+    var verf = ['!=', ['coalesce', ['get', 'bplan_im_verfahren'], ''], ''];
+    var plan = [];
+    if (an('planung', 'festgesetzt')) plan.push(fest);
+    if (an('planung', 'verfahren')) plan.push(verf);
+    if (an('planung', 'ohne')) plan.push(['all', ['!', fest], ['!', verf]]);
+    var exP = plan.length ? oder(plan) : null;
+    // Ist Nutzung ganz ausgeschaltet und Planungsrecht gewaehlt, zeigt Planungsrecht seine Flaechen allein, unabhaengig von der Nutzung
+    if (nutzungAus && exP) exN = null;
+    var exE = eigentuemer();
+    setze(PARZELLEN.slice(0, 3), [exN, exP]);
+    setze(PARZELLEN.slice(3), [exN, exP, exE]);
+    // Leerstand: Standard ist aus. Die Gebaeudeumrisse (neongruen) bleiben ohne Eigentuemer Auswahl immer sichtbar, die gelben Kreise erscheinen erst,
+    // wenn im Menue Leerstand etwas angehakt ist (Kreis am Chip = alles). Mehrere Haken zeigen die Vereinigung: ein Kreis erscheint,
+    // sobald mindestens ein Objekt darin zu einem der angehakten Eintraege passt (Groesse, Dauer, Nachnutzung).
+    // Eigentuemer (Land Berlin, Bund, Andere Bundeslaender) sind ein eigener Filter: gewaehlt zeigen Kreise und Umrisse nur Objekte dieser Eigentuemer,
+    // zusammen mit den anderen Haken gilt beides. Nicht im Liegenschaftsplan erscheint dann nicht.
+    // Das Tileset zaehlt je Kreis die Objekte je Kombination c<Groesse><Dauer><Nachnutzung> und c<Groesse><Dauer><Nachnutzung><Eigentuemer b, n, l, u>,
+    // siehe scripts/leerstand_kreise_bauen.py und scripts/leerstand_eigentum_ergaenzen.py.
+    var eigL = Object.keys(LEERSTAND_EIGNER).filter(function (k) { return an('leerstand', k); });
+    setze(LEERSTAND, [eigL.length ? ['in', ['get', 'eigentum'], ['literal', eigL.map(function (k) { return LEERSTAND_EIGNER[k][0]; })]] : null]);
+    var angehakt = LEERSTAND_IDS.filter(function (i) { return an('leerstand', i); }).length;
+    var kreisEx = [];
+    if (angehakt === 0 && !eigL.length) {
+      kreisEx.push(['==', ['get', 'darstellung'], '__aus__']);
+    } else if (angehakt < LEERSTAND_IDS.length || eigL.length) {
+      var passt = [];
+      var alle = angehakt === 0 || angehakt === LEERSTAND_IDS.length;
+      ['g', 'm', 'k'].forEach(function (g) { ['5', 'x'].forEach(function (d) { ['v', 's', 'z', 'i', 'a'].forEach(function (n) {
+        var ja = alle || (g === 'g' && an('leerstand', 'gross')) || (g === 'm' && an('leerstand', 'mittel')) || (d === '5' && an('leerstand', 'dauer5')) ||
+          (n === 'v' && an('leerstand', 'vergabe')) || (n === 's' && an('leerstand', 'sanierung')) || (n === 'z' && an('leerstand', 'zwischen')) || (n === 'i' && an('leerstand', 'info'));
+        if (!ja) return;
+        if (!eigL.length) passt.push(['>', ['coalesce', ['get', 'c' + g + d + n], 0], 0]);
+        else eigL.forEach(function (k) { passt.push(['>', ['coalesce', ['get', 'c' + g + d + n + LEERSTAND_EIGNER[k][1]], 0], 0]); });
+      }); }); });
+      // Punkte der alten Fassung (darstellung = punkt) bleiben davon unberuehrt
+      kreisEx.push(['any', ['!=', ['get', 'darstellung'], 'kreis'], oder(passt)]);
+    }
+    setze(KREISE, kreisEx);
+  }
+  // Die Layer gibt es erst, wenn der Style geladen ist: sonst beim Ereignis 'load' der Karte anwenden
+  function bereit() {
+    KARTE = window.neMap;
+    if (KARTE.getLayer(KREISE[0])) anwenden();
+    else KARTE.once('load', anwenden);
+  }
+  window.addEventListener('ne-filter', anwenden);
+  if (window.neMap) bereit(); else window.addEventListener('ne-karte-bereit', bereit);
+})();
+</script>

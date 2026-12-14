@@ -1,0 +1,771 @@
+{
+ "version": 8,
+ "name": "non-empty Overlay",
+ "metadata": {
+  "mapbox:autocomposite": false,
+  "mapbox:sdk-support": {
+   "js": "3.29.0",
+   "android": "11.30.0",
+   "ios": "11.30.0"
+  },
+  "mapbox:groups": {}
+ },
+ "center": [
+  13.405,
+  52.5075
+ ],
+ "zoom": 9.7,
+ "sources": {
+  "composite": {
+   "url": "mapbox://patricdreier.maske_v5,patricdreier.vpvlxsxch84i,patricdreier.leerstand_oeff_v1",
+   "type": "vector"
+  }
+ },
+ "sprite": "mapbox://sprites/patricdreier/cmwbuka3k00a001sh0iiz9psg/akgconq1au0sq12draf8m1ua9",
+ "glyphs": "mapbox://fonts/mapbox/{fontstack}/{range}.pbf",
+ "layers": [
+  {
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "eigentuemer"
+     ],
+     "Land Berlin"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "id": "a1-eigentum-land-berlin",
+   "paint": {
+    "fill-color": "#cddc39",
+    "fill-opacity": 0.72,
+    "fill-antialias": false
+   },
+   "source": "composite",
+   "source-layer": "8lyktq46lyn6rfule1b5",
+   "type": "fill"
+  },
+  {
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "eigentuemer"
+     ],
+     "Bundesrepublik Deutschland"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "id": "a2-eigentum-bund",
+   "paint": {
+    "fill-color": "#e3a53b",
+    "fill-opacity": 0.78,
+    "fill-antialias": false
+   },
+   "source": "composite",
+   "source-layer": "8lyktq46lyn6rfule1b5",
+   "type": "fill"
+  },
+  {
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "eigentuemer"
+     ],
+     "Anderes Bundesland"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "id": "a3-eigentum-anderes-bundesland",
+   "paint": {
+    "fill-color": "#2e8b6e",
+    "fill-opacity": 0.85
+   },
+   "source": "composite",
+   "source-layer": "8lyktq46lyn6rfule1b5",
+   "type": "fill"
+  },
+  {
+   "id": "w1-wasser-flaeche",
+   "type": "fill",
+   "source": "composite",
+   "source-layer": "8lyktq46lyn6rfule1b5",
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "nutzung"
+     ],
+     "Gewässer"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "paint": {
+    "fill-color": "#8a8478",
+    "fill-opacity": 0.92
+   }
+  },
+  {
+   "maxzoom": 13,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "nutzung"
+     ],
+     "Gewässer"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "type": "fill",
+   "source": "composite",
+   "id": "w2-wasser-punkte-z12_5",
+   "paint": {
+    "fill-pattern": "wasser-punkte-z12_5"
+   },
+   "source-layer": "8lyktq46lyn6rfule1b5"
+  },
+  {
+   "minzoom": 13,
+   "maxzoom": 13.5,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "nutzung"
+     ],
+     "Gewässer"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "type": "fill",
+   "source": "composite",
+   "id": "w2-wasser-punkte-z13_0",
+   "paint": {
+    "fill-pattern": "wasser-punkte-z13_0"
+   },
+   "source-layer": "8lyktq46lyn6rfule1b5"
+  },
+  {
+   "minzoom": 13.5,
+   "maxzoom": 14,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "nutzung"
+     ],
+     "Gewässer"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "type": "fill",
+   "source": "composite",
+   "id": "w2-wasser-punkte-z13_5",
+   "paint": {
+    "fill-pattern": "wasser-punkte-z13_5"
+   },
+   "source-layer": "8lyktq46lyn6rfule1b5"
+  },
+  {
+   "minzoom": 14,
+   "maxzoom": 14.5,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "nutzung"
+     ],
+     "Gewässer"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "type": "fill",
+   "source": "composite",
+   "id": "w2-wasser-punkte-z14_0",
+   "paint": {
+    "fill-pattern": "wasser-punkte-z14_0"
+   },
+   "source-layer": "8lyktq46lyn6rfule1b5"
+  },
+  {
+   "minzoom": 14.5,
+   "maxzoom": 15,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "nutzung"
+     ],
+     "Gewässer"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "type": "fill",
+   "source": "composite",
+   "id": "w2-wasser-punkte-z14_5",
+   "paint": {
+    "fill-pattern": "wasser-punkte-z14_5"
+   },
+   "source-layer": "8lyktq46lyn6rfule1b5"
+  },
+  {
+   "minzoom": 15,
+   "maxzoom": 15.5,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "nutzung"
+     ],
+     "Gewässer"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "type": "fill",
+   "source": "composite",
+   "id": "w2-wasser-punkte-z15_0",
+   "paint": {
+    "fill-pattern": "wasser-punkte-z15_0"
+   },
+   "source-layer": "8lyktq46lyn6rfule1b5"
+  },
+  {
+   "minzoom": 15.5,
+   "maxzoom": 16,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "nutzung"
+     ],
+     "Gewässer"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "type": "fill",
+   "source": "composite",
+   "id": "w2-wasser-punkte-z15_5",
+   "paint": {
+    "fill-pattern": "wasser-punkte-z15_5"
+   },
+   "source-layer": "8lyktq46lyn6rfule1b5"
+  },
+  {
+   "minzoom": 16,
+   "maxzoom": 16.5,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "nutzung"
+     ],
+     "Gewässer"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "type": "fill",
+   "source": "composite",
+   "id": "w2-wasser-punkte-z16_0",
+   "paint": {
+    "fill-pattern": "wasser-punkte-z16_0"
+   },
+   "source-layer": "8lyktq46lyn6rfule1b5"
+  },
+  {
+   "minzoom": 16.5,
+   "maxzoom": 17,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "nutzung"
+     ],
+     "Gewässer"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "type": "fill",
+   "source": "composite",
+   "id": "w2-wasser-punkte-z16_5",
+   "paint": {
+    "fill-pattern": "wasser-punkte-z16_5"
+   },
+   "source-layer": "8lyktq46lyn6rfule1b5"
+  },
+  {
+   "minzoom": 17,
+   "maxzoom": 17.5,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "nutzung"
+     ],
+     "Gewässer"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "type": "fill",
+   "source": "composite",
+   "id": "w2-wasser-punkte-z17_0",
+   "paint": {
+    "fill-pattern": "wasser-punkte-z17_0"
+   },
+   "source-layer": "8lyktq46lyn6rfule1b5"
+  },
+  {
+   "minzoom": 17.5,
+   "maxzoom": 18,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "nutzung"
+     ],
+     "Gewässer"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "type": "fill",
+   "source": "composite",
+   "id": "w2-wasser-punkte-z17_5",
+   "paint": {
+    "fill-pattern": "wasser-punkte-z17_5"
+   },
+   "source-layer": "8lyktq46lyn6rfule1b5"
+  },
+  {
+   "minzoom": 18,
+   "maxzoom": 18.5,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "nutzung"
+     ],
+     "Gewässer"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "type": "fill",
+   "source": "composite",
+   "id": "w2-wasser-punkte-z18_0",
+   "paint": {
+    "fill-pattern": "wasser-punkte-z18_0"
+   },
+   "source-layer": "8lyktq46lyn6rfule1b5"
+  },
+  {
+   "minzoom": 18.5,
+   "maxzoom": 24,
+   "filter": [
+    "all",
+    [
+     "==",
+     [
+      "get",
+      "nutzung"
+     ],
+     "Gewässer"
+    ],
+    [
+     "==",
+     [
+      "get",
+      "strasse_oder_ohne_block"
+     ],
+     false
+    ]
+   ],
+   "type": "fill",
+   "source": "composite",
+   "id": "w2-wasser-punkte-z18_5",
+   "paint": {
+    "fill-pattern": "wasser-punkte-z18_5"
+   },
+   "source-layer": "8lyktq46lyn6rfule1b5"
+  },
+  {
+   "layout": {},
+   "filter": [
+    "in",
+    [
+     "get",
+     "nutzung"
+    ],
+    [
+     "literal",
+     [
+      "Brachfläche, Mischbestand aus Wiesen, Gebüschen und Bäumen",
+      "Brachfläche, wiesenartiger Vegetationsbestand",
+      "Brachfläche, vegetationsfrei",
+      "Baustelle"
+     ]
+    ]
+   ],
+   "type": "fill",
+   "source": "composite",
+   "id": "b1-nutzung-brache",
+   "paint": {
+    "fill-pattern": "muster-schraffur-gruen",
+    "fill-opacity": 0.95
+   },
+   "source-layer": "8lyktq46lyn6rfule1b5"
+  },
+  {
+   "minzoom": 10,
+   "filter": [
+    "==",
+    [
+     "get",
+     "darstellung"
+    ],
+    "flaeche"
+   ],
+   "type": "fill",
+   "source": "composite",
+   "id": "g1-leerstand-gebaeude-flaeche",
+   "paint": {
+    "fill-color": "#ff0066",
+    "fill-opacity": 0.92
+   },
+   "source-layer": "leerstand_oeff_v1"
+  },
+  {
+   "minzoom": 10,
+   "filter": [
+    "==",
+    [
+     "get",
+     "darstellung"
+    ],
+    "flaeche"
+   ],
+   "type": "line",
+   "source": "composite",
+   "id": "g2-leerstand-gebaeude-kontur",
+   "paint": {
+    "line-color": "#ff0066",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     2,
+     14,
+     1,
+     17,
+     1
+    ]
+   },
+   "source-layer": "leerstand_oeff_v1"
+  },
+  {
+   "filter": [
+    "==",
+    [
+     "get",
+     "darstellung"
+    ],
+    "kreis"
+   ],
+   "type": "symbol",
+   "source": "composite",
+   "id": "g3-leerstand-hinweis-punkt",
+   "paint": {},
+   "source-layer": "leerstand_oeff_v1",
+   "layout": {
+    "icon-image": "leerstand-kreis",
+    "icon-size": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     10,
+     [
+      "*",
+      [
+       "coalesce",
+       [
+        "get",
+        "skala"
+       ],
+       1
+      ],
+      0.0429
+     ],
+     12,
+     [
+      "*",
+      [
+       "coalesce",
+       [
+        "get",
+        "skala"
+       ],
+       1
+      ],
+      0.0858
+     ],
+     14,
+     [
+      "*",
+      [
+       "coalesce",
+       [
+        "get",
+        "skala"
+       ],
+       1
+      ],
+      0.1931
+     ],
+     16,
+     [
+      "*",
+      [
+       "coalesce",
+       [
+        "get",
+        "skala"
+       ],
+       1
+      ],
+      0.7082
+     ],
+     17,
+     [
+      "*",
+      [
+       "coalesce",
+       [
+        "get",
+        "skala"
+       ],
+       1
+      ],
+      1
+     ],
+     22,
+     [
+      "*",
+      [
+       "coalesce",
+       [
+        "get",
+        "skala"
+       ],
+       1
+      ],
+      1
+     ]
+    ],
+    "icon-allow-overlap": true,
+    "icon-ignore-placement": true
+   }
+  },
+  {
+   "filter": [
+    "==",
+    [
+     "get",
+     "rolle"
+    ],
+    "maske"
+   ],
+   "id": "5-maske-aussen-grau",
+   "paint": {
+    "fill-color": "rgba(61, 61, 61, 0.71)"
+   },
+   "source": "composite",
+   "source-layer": "maske_v5",
+   "type": "fill"
+  },
+  {
+   "filter": [
+    "==",
+    [
+     "get",
+     "rolle"
+    ],
+    "grenze"
+   ],
+   "id": "6-grenze-berlin",
+   "paint": {
+    "line-color": "hsl(138, 100%, 59%)",
+    "line-width": [
+     "interpolate",
+     [
+      "linear"
+     ],
+     [
+      "zoom"
+     ],
+     9,
+     0.8,
+     14,
+     1.6
+    ]
+   },
+   "source": "composite",
+   "source-layer": "maske_v5",
+   "type": "line"
+  }
+ ],
+ "created": "2026-11-11T08:18:27.489Z",
+ "modified": "2026-11-24T09:05:09.958Z",
+ "id": "cmwbuka3k00a001sh0iiz9psg"
+}
