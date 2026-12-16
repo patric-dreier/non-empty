@@ -9,7 +9,7 @@ Live: <https://non-empty.de> (Englisch: <https://non-empty.de/en>)
 Flächen: 11.11.2026. Leerstandshinweise: 03.11.2026.
 
 * 75.092 Flurstücke: Land Berlin 69.667, Bund 5.318, andere Bundesländer 107.
-* 293 Leerstandsobjekte (Stand 16.12.2026): 25 in Drucksachen des Abgeordnetenhauses belegt, 268 Hinweise aus dem Liegenschaftskataster (nicht geprüft).
+* 292 Leerstandsobjekte (Stand 16.12.2026): 25 in Drucksachen des Abgeordnetenhauses belegt, 267 Hinweise aus dem Liegenschaftskataster (nicht geprüft).
 
 ## Datensätze
 
@@ -50,7 +50,7 @@ Weitere Quellen:
 
 * Seit Oktober 2025 enthält der Liegenschaftsplan nur Flächen des Landes Berlin, des Bundes und anderer Bundesländer. Was die Karte nicht zeigt, ist nicht automatisch privat.
 * Die Stadtstruktur unterscheidet Flächen erst ab etwa einem Hektar. Die Nutzung eines einzelnen Flurstücks ist eine Näherung.
-* Die 293 Objekte sind keine Zählung des Leerstands in Berlin. Nur 6 der 25 dokumentierten Objekte tragen im Kataster einen entsprechenden Vermerk.
+* Die 292 Objekte sind keine Zählung des Leerstands in Berlin. Nur 6 der 25 dokumentierten Objekte tragen im Kataster einen entsprechenden Vermerk.
 * Neun Hinweise liegen auf keinem Flurstück des Liegenschaftsplans.
 
 ## Aufbau des Repositorys

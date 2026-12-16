@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Korrekturen und Ergaenzungen der Leerstandsobjekte vom 16.12.2026. Mehrfach ausfuehrbar, Ids bleiben stabil.
 
-Entfernt:   26, 27, 35 (Haus der Statistik: Sanierung laut BIM am 17.12.2025 abgeschlossen, Kataster noch nicht nachgefuehrt)
-Geaendert:  24 (Haus A, Ausbau laeuft), 39, 161, 175 (jetzt durch Drs. 19/24689 belegt),
+Entfernt:   24, 26, 27, 35 (Haus der Statistik: Sanierung laut BIM am 17.12.2025 abgeschlossen, Kataster noch nicht nachgefuehrt.
+            24 = Haus A: laut hausderstatistik.org vergeben, drei Etagen Verwaltung ab Ende 2025, uebrige Etagen im Ausbau)
+Geaendert:  39, 161, 175 (jetzt durch Drs. 19/24689 belegt),
             91, 92, 173, 232, 239 (bleiben Hinweis, stehen zusaetzlich in der Leerstandsliste der BIM, Stand 23.10.2023)
 Neu:        293 bis 296, Umrisse aus ALKIS Gebaeude
 Danach:     leerstand_kreise_bauen.py, leerstand_eigentum_ergaenzen.py, steckbriefe_dataset.py --nur-datei,
@@ -17,12 +18,10 @@ from shapely.ops import unary_union
 
 ORDNER = "data/"
 WFS = "https://gdi.berlin.de/services/wfs/alkis_gebaeude"
-WEG = {26, 27, 35}
+WEG = {24, 26, 27, 35}
 D1 = {"quelle": "Drs. 19/24689", "quelldatum": "2026-01-22", "typ": "dokumentiert", "konfidenz": "A", "kataster_bestaetigt": "ja"}
 BIM = {"quelle": "ALKIS Zustand, abgerufen 2026-11-03, und Leerstandsliste der BIM, Hauptausschuss 19/1211 vom 23.10.2023"}
 AENDERN = {
-    24: {"nachnutzung": "Sanierung oder Prüfung",
-         "quelle": "ALKIS Zustand, abgerufen 2026-11-03. Haus A wird laut hausderstatistik.org bis Ende 2026 für Kunst, Soziales und Bildung ausgebaut"},
     39: {**D1, "leerstand_dauer": "über 5 Jahre"},
     161: {**D1, "leerstand_dauer": "über 5 Jahre"},
     175: {**D1, "leerstand_seit": "2024-08", "leerstand_dauer": "unter 5 Jahre"},
