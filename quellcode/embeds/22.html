@@ -1,29 +1,43 @@
 <script>
 (function () {
-  // Karten Popup: Die Zeile »Sicherheit der Angabe« zeigt einen Satz statt des Buchstabens A, B oder C (Stand 18.11.2026).
-  // Der Satz folgt der Zeile »Art« im selben Block: Dokumentiert (Drucksache) oder Hinweis aus dem Kataster. Die Daten bleiben unveraendert.
-  var en = /^[/]en([/]|$)/.test(location.pathname) || (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
-  var TEXT = en
-    ? { doc: 'Named in a printed paper of the House of Representatives', hin: 'Only an indication from the cadastre, not checked' }
-    : { doc: 'In einer Drucksache des Abgeordnetenhauses genannt', hin: 'Nur ein Hinweis aus dem Liegenschaftskataster, nicht geprüft' };
-  function norm(s) { return String(s || '').replace(/\s+/g, ' ').replace(/^ | $/g, ''); }
-  function pruefe(wurzel) {
-    if (!wurzel.querySelectorAll) return;
-    [].slice.call(wurzel.querySelectorAll('.ne-pg-l')).forEach(function (l) {
-      if (!/^(Sicherheit der Angabe|Certainty of the information|Confidence)\s*:?$/i.test(norm(l.textContent))) return;
-      var z = l.nextElementSibling;
-      if (!z || !z.classList.contains('ne-pg-z') || z.getAttribute('data-sicherheit')) return;
-      var block = l.parentNode, art = null;
-      [].slice.call(block.querySelectorAll('.ne-pg-l')).forEach(function (a) {
-        if (/^(Art|Type|Kind)\s*:?$/i.test(norm(a.textContent))) art = a.nextElementSibling;
-      });
-      if (!art) return;
-      z.setAttribute('data-sicherheit', '1');
-      z.textContent = /^(Dokumentiert|Documented)/i.test(norm(art.textContent)) ? TEXT.doc : TEXT.hin;
-    });
+  // Bezirke (Stand 18.11.2026): zwoelf Bezirke aus patricdreier.bezirke_v1 (Grenzflaeche rolle=grenze, Namenspunkt rolle=name).
+  // Voreinstellung aus. Ein- und Ausschalten per Eintrag »Bezirke« im Nutzungsmenue (Knopf mit data-ne-filter=bezirke, gesetzt vom Filter Embed).
+  // Linie 1 px neongruen (#8dfc03). Die Namen haben die Schrift der Orientierungspunkte (Fernsehturm): DIN Pro Medium, weiss, dunkler Rand.
+  // Die Ebenen entstehen zur Laufzeit auf der Overlay Karte (window.neMap), der Style in Studio bleibt unveraendert.
+  var SRC = 'bz-bezirke', LINIE = 'bz-linie', NAME = 'bz-namen', GRUEN = '#8dfc03', K = null;
+  function knopf() { return document.querySelector('.ne-gruppe--nutzung [data-ne-filter="bezirke"]'); }
+  function an() { var b = knopf(); return !!b && b.getAttribute('aria-pressed') === 'true'; }
+  function setzen() {
+    if (!K || !K.getLayer(LINIE)) return;
+    var v = an() ? 'visible' : 'none';
+    K.setLayoutProperty(LINIE, 'visibility', v);
+    K.setLayoutProperty(NAME, 'visibility', v);
   }
-  new MutationObserver(function (liste) {
-    liste.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) pruefe(n); }); });
-  }).observe(document.body, { childList: true, subtree: true });
+  function anlegen() {
+    try {
+      if (!K.getSource(SRC)) {
+        K.addSource(SRC, { type: 'vector', url: 'mapbox://patricdreier.bezirke_v1' });
+        var vor = K.getLayer('5-maske-aussen-grau') ? '5-maske-aussen-grau' : undefined;
+        K.addLayer({ id: LINIE, type: 'line', source: SRC, 'source-layer': 'bezirke_v1',
+          filter: ['==', ['get', 'rolle'], 'grenze'],
+          layout: { 'line-join': 'round', 'line-cap': 'round', visibility: 'none' },
+          paint: { 'line-color': GRUEN, 'line-width': 1, 'line-opacity': 1 } }, vor);
+        K.addLayer({ id: NAME, type: 'symbol', source: SRC, 'source-layer': 'bezirke_v1',
+          filter: ['==', ['get', 'rolle'], 'name'],
+          layout: { visibility: 'none', 'text-field': ['get', 'name'], 'text-font': ['DIN Pro Medium', 'Arial Unicode MS Regular'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 11, 12, 16, 16],
+            'text-max-width': 7, 'text-allow-overlap': true, 'text-ignore-placement': true },
+          paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(20,22,26,0.9)', 'text-halo-width': 1.8,
+            'text-opacity': ['interpolate', ['linear'], ['zoom'], 13, 1, 15, 0] } });
+      }
+      setzen();
+    } catch (e) {}
+  }
+  function bereit() {
+    K = window.neMap;
+    if (K.getLayer('6-grenze-berlin')) anlegen(); else K.once('load', anlegen);
+  }
+  window.addEventListener('ne-filter', setzen);
+  if (window.neMap) bereit(); else window.addEventListener('ne-karte-bereit', bereit);
 })();
 </script>

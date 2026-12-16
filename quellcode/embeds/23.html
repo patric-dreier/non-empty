@@ -1,28 +1,29 @@
-<style>
-/* Handy (bis 767 px), Rahmen 390 x 844 (Figma 216:207, 216:251). Stand 20.11.2026.
-   Menue und Hinweisfeld stehen in den Klassen (ne-pille, ne-gruppe, ne-chip, ne-hinweis ... im Designer). Hier bleiben nur die Variablen, die Uhr, das Karten Popup und die Mapbox Knoepfe.
-   --ks ist das Verhaeltnis zur Vorlage (kleineres von Breite / 390 und Hoehe / 844, hoechstens bei 480 px Breite), das Skript unten setzt es bei jeder Groessenaenderung. --g ist ein Figma Pixel (--ks mal 1 px). */
-@media (max-width:767px){
-html{--ks:1;--g:calc(var(--ks) * 1px)}
-/* Die Uhr entfaellt auf dem Handy, das Logo steht in der Pille */
-html body main div:has(> .dh-embed > #ne-uhr){display:none!important}
-html .mapboxgl-ctrl-top-left .mapboxgl-ctrl-logo{margin-left:0!important}
-html body .mapboxgl-popup{top:12px!important}
-html body .ne-pop-liste{max-height:calc(100vh - var(--g)*252)!important;max-height:calc(100dvh - var(--g)*252)!important}
-html body .mapboxgl-ctrl-bottom-right{bottom:calc(var(--g)*198)!important}
-html body .mapboxgl-ctrl-bottom-left{bottom:calc(var(--g)*236)!important}
-}
-</style>
 <script>
 (function () {
-  // --ks: Verhaeltnis zur Handy Vorlage (390 x 844): kleineres von Breite / 390 und Hoehe / 844, Breite hoechstens 480 px.
-  function ks() {
-    var w = Math.min(window.innerWidth, 480), h = window.innerHeight;
-    document.documentElement.style.setProperty('--ks', Math.min(w / 390, h / 844).toFixed(4));
+  // Karten Popup: Die Zeile »Sicherheit der Angabe« zeigt einen Satz statt des Buchstabens A, B oder C (Stand 18.11.2026).
+  // Der Satz folgt der Zeile »Art« im selben Block: Dokumentiert (Drucksache) oder Hinweis aus dem Kataster. Die Daten bleiben unveraendert.
+  var en = /^[/]en([/]|$)/.test(location.pathname) || (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+  var TEXT = en
+    ? { doc: 'Named in a printed paper of the House of Representatives', hin: 'Only an indication from the cadastre, not checked' }
+    : { doc: 'In einer Drucksache des Abgeordnetenhauses genannt', hin: 'Nur ein Hinweis aus dem Liegenschaftskataster, nicht geprüft' };
+  function norm(s) { return String(s || '').replace(/\s+/g, ' ').replace(/^ | $/g, ''); }
+  function pruefe(wurzel) {
+    if (!wurzel.querySelectorAll) return;
+    [].slice.call(wurzel.querySelectorAll('.ne-pg-l')).forEach(function (l) {
+      if (!/^(Sicherheit der Angabe|Certainty of the information|Confidence)\s*:?$/i.test(norm(l.textContent))) return;
+      var z = l.nextElementSibling;
+      if (!z || !z.classList.contains('ne-pg-z') || z.getAttribute('data-sicherheit')) return;
+      var block = l.parentNode, art = null;
+      [].slice.call(block.querySelectorAll('.ne-pg-l')).forEach(function (a) {
+        if (/^(Art|Type|Kind)\s*:?$/i.test(norm(a.textContent))) art = a.nextElementSibling;
+      });
+      if (!art) return;
+      z.setAttribute('data-sicherheit', '1');
+      z.textContent = /^(Dokumentiert|Documented)/i.test(norm(art.textContent)) ? TEXT.doc : TEXT.hin;
+    });
   }
-  ks();
-  window.addEventListener('resize', ks);
-  window.addEventListener('orientationchange', ks);
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', ks);
+  new MutationObserver(function (liste) {
+    liste.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) pruefe(n); }); });
+  }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>

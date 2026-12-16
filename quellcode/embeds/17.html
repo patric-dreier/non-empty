@@ -1,13 +1,60 @@
 <script>
 (function () {
-  // Ergaenzung zum Woerterbuch der englischen Fassung (Datenwerte aus dem Steckbrief Dataset).
-  if (!window.NE_EN) return;
-  window.NE_EN.D['Adresspunkt'] = 'Address point';
-  window.NE_EN.P.unshift(
-    [/^Drucksache (.*) des Abgeordnetenhauses von Berlin, Stand (.*)$/, 'Printed paper $1 of the Berlin House of Representatives, as of $2'],
-    [/^Drucksache (.*) des Abgeordnetenhauses von Berlin(.*)$/, 'Printed paper $1 of the Berlin House of Representatives$2'],
-    [/^(.*), festgesetzt$/, '$1, in force'],
-    [/^(.*), im Verfahren$/, '$1, in progress']
-  );
+  // Woerterbuch fuer die englische Fassung (nur Daten, wird vom Embed Englisch Texte benutzt).
+  window.NE_EN = { D: {
+    'Information fehlt': 'Information missing', 'Größe': 'Size', '[Größe]': '[Size]', 'Leerstand seit': 'Vacant since', '[Leerstand seit]': '[Vacant since]',
+    'Was ist geplant?': 'What is planned?', 'Zuständige Stelle': 'Responsible body', 'Eigentum': 'Ownership', 'Bezirk': 'District', 'Art': 'Type',
+    'Leerstandsdauer': 'Vacancy duration', 'Sicherheit der Angabe': 'Confidence of the information', 'Quelle': 'Source', 'Flurstück': 'Parcel',
+    'Größe des Flurstücks': 'Parcel size', 'Nutzung laut Stadtstruktur': 'Use per urban structure', 'Bebauungsplan': 'Development plan',
+    'Fördergebiet': 'Funding area', 'Planungsraum': 'Planning area', 'Eigentümer': 'Owner', 'Lage': 'Location',
+    '[Beleg]': '[Evidence]', '[Geklärt]': '[Clarified]', '[Grunddaten]': '[Basic data]', '[Leerstand]': '[Vacancy]', '[Kataster und Flurstück]': '[Cadastre and parcel]',
+    '[Auf der Karte zeigen]': '[Show on the map]', '[Lade Steckbriefe ...]': '[Loading profiles ...]', '[Die Steckbriefe konnten nicht geladen werden.]': '[The profiles could not be loaded.]',
+    'Dokumentiert': 'Documented', 'Hinweis, nicht geprüft': 'Indication, not verified', 'keiner': 'none', 'keines': 'none',
+    'Leerstandsobjekt': 'Vacant property', 'Leerstandsobjekte': 'Vacant properties', 'Öffentliche Fläche': 'Public area',
+    'Karte etwas näher heranzoomen, dann erscheinen die Angaben.': 'Zoom the map in a little closer and the details will appear.',
+    'nicht bekannt': 'not known', 'noch nicht angefragt': 'not yet requested', 'Größe nicht bekannt': 'Size not known', 'Bezirk nicht bekannt': 'District not known', 'Dauer nicht bekannt': 'Duration not known',
+    'Land Berlin': 'State of Berlin', 'Bund': 'Federal government', 'Anderes Bundesland': 'Other federal state', 'Andere Bundesländer': 'Other federal states',
+    'Brache und Baustelle': 'Fallow land and building sites', 'Gemeinbedarf': 'Public services', 'Wohnen und Mischnutzung': 'Housing and mixed use',
+    'Gewerbe und Verkehr ohne Straße': 'Commerce and transport excluding roads', 'Parks und Grün': 'Parks and green space',
+    'Sanierung oder Prüfung': 'Renovation or review', 'Vergabe oder Interessenbekundung': 'Award or expression of interest', 'Zwischennutzung': 'Interim use', 'Ruine oder Entfernung': 'Ruin or removal',
+    'über 5 Jahre': 'over 5 years', 'unter 5 Jahre': 'under 5 years', 'über 2.000 m²': 'over 2,000 m²', '500 bis 2.000 m²': '500 to 2,000 m²', 'unter 500 m²': 'under 500 m²',
+    'Dokumentiert (Drucksache)': 'Documented (printed paper)', 'Hinweis (Kataster)': 'Indication (cadastre)', 'Kataster': 'Cadastre', 'Drucksache': 'Printed paper',
+    'Öffentlich gegen übrige Flächen': 'Public versus other areas', 'Öffentlicher Besitz nach Nutzung': 'Public property by use', 'Übriger öffentlicher Besitz': 'Other public property',
+    'Parks und Grün im Einzelnen': 'Parks and green space in detail', 'Beleg des Leerstands': 'Evidence of vacancy', 'Öffentlicher Anteil je Nutzung': 'Public share by use',
+    'Öffentlicher Besitz': 'Public property', 'Straßen und ohne Block': 'Roads and areas without block', 'Gewässer': 'Water bodies', 'Wohnen, Mischnutzung': 'Housing, mixed use',
+    'Brache, Baustelle': 'Fallow land, building sites', 'Gewerbe, Verkehr': 'Commerce, transport', 'Wald': 'Forest', 'Straßen': 'Roads', 'Park, Grünfläche': 'Park, green area',
+    'Kleingärten': 'Allotments', 'Acker': 'Farmland', 'Sport': 'Sport', 'Grünland': 'Grassland', 'Friedhof, Gartenbau': 'Cemetery, horticulture',
+    'Tetris mit Leerstand': 'Tetris with vacancy', '← → bewegen · ↑ drehen': '← → move · ↑ rotate', 'Leertaste fallen lassen · P Pause': 'Space bar drop · P pause',
+    'Jedes Teil ist der echte Grundriss eines leeren öffentlichen Gebäudes in Berlin.': 'Every piece is the real floor plan of an empty public building in Berlin.',
+    'Eine Reihe, die einigermaßen passt, zählt schon: ab 10 von 12 Feldern.': 'A row that roughly fits already counts: from 10 of 12 cells.',
+    'Beginnen': 'Start', 'Wird bearbeitet …': 'Being processed …', 'Punkte:': 'Points:', 'Nächstes Gebäude': 'Next building',
+    'Zu viel Leerstand.': 'Too much vacancy.', 'Keine Reihe belegt.': 'No row filled.', 'Eine Reihe belegt.': 'One row filled.', 'Noch einmal': 'Once more',
+    'Pause.': 'Paused.', 'Das Gebäude wartet.': 'The building is waiting.', 'Weiter': 'Continue',
+    'Passt genau.': 'Fits exactly.', 'Passt.': 'Fits.', 'Passt ungefähr.': 'Fits roughly.',
+    'Nachnutzung nicht deklariert.': 'Reuse not declared.', 'Für dieses Gebäude fehlt die Angabe zur Nachnutzung.': 'The information on reuse is missing for this building.', 'Nachnutzung angeben': 'State reuse',
+    'Hinweis fehlt.': 'Note missing.', 'Dem Eintrag ist kein Hinweis zugeordnet.': 'No note is assigned to the entry.', 'Hinweis ergänzen': 'Add note',
+    'Eintrag im Liegenschaftskataster fehlt.': 'Entry in the property cadastre missing.', 'Das Flurstück wurde nicht gefunden.': 'The parcel was not found.', 'Nachreichen': 'Submit later',
+    'Eigentümer nicht ermittelt.': 'Owner not determined.', 'Zuständig ist vermutlich eine andere Stelle.': 'Another body is probably responsible.', 'Weiterleiten': 'Forward',
+    'Drucksache nicht auffindbar.': 'Printed paper cannot be found.', 'Der Beleg liegt nicht mehr vor.': 'The document is no longer available.', 'Erneut suchen': 'Search again',
+    'Zuständigkeit ungeklärt.': 'Responsibility unclear.', 'Bezirksamt oder Senatsverwaltung?': 'District office or Senate department?', 'Klären': 'Clarify',
+    'Bearbeitungszeit: 6 bis 8 Wochen.': 'Processing time: 6 to 8 weeks.', 'Bitte haben Sie Geduld.': 'Please be patient.', 'Verstanden': 'Understood',
+    'Bebauungsplan im Verfahren.': 'Development plan in progress.', 'Seit mehr als 5 Jahren.': 'For more than 5 years.', 'Zur Kenntnis nehmen': 'Acknowledge',
+    'Formular 3 von 7 ausgefüllt.': 'Form 3 of 7 completed.', 'Bitte die übrigen Angaben nachreichen.': 'Please submit the remaining details.',
+    'Schließen': 'Close', 'Hinweis zur Karte': 'Notice about the map', 'Leertris, ein kleines Spiel': 'Leertris, a small game'
+  }, P: [
+    [/^festgesetzt, (.*)$/, 'in force, $1'],
+    [/^im Verfahren, (.*)$/, 'in progress, $1'],
+    [/^([0-9]+) Leerstandsobjekte auf einem Flurstück$/, '$1 vacant properties on one parcel'],
+    [/^([0-9]+) von ([0-9]+)$/, '$1 of $2'],
+    [/^([0-9]+) Reihen belegt[.]$/, '$1 rows filled.'],
+    [/^Betrifft: (.*)$/, 'Affects: $1'],
+    [/^Flurstück (.*)$/, 'Parcel $1'],
+    [/^Liegenschaftsplan, Stadtstruktur 2021, Bebauungsplanverfahren, Geoportal Berlin, Stand (.*)$/, 'Property plan, urban structure 2021, development plan procedures, Geoportal Berlin, as of $1'],
+    [/^(.*), Stand (.*)$/, '$1, as of $2'],
+    [/^Dokumentiert [(]([0-9]+) Objekte[)]$/, 'Documented ($1 properties)'],
+    [/^Hinweis [(]([0-9]+) Objekte[)]$/, 'Indication ($1 properties)'],
+    [/^Drucksache (.*)$/, 'Printed paper $1'],
+    [/^Kataster (.*)$/, 'Cadastre $1']
+  ] };
 })();
 </script>

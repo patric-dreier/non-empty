@@ -20,6 +20,7 @@ def holen(url):
 def bereinigen(text):
     text = re.sub(r"\b[pst]k\.ey[A-Za-z0-9._-]+", "DEIN_MAPBOX_TOKEN", text)
     text = re.sub(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", "DEINE_UMAMI_ID", text)
+    text = re.sub(r"('data-code', ')[A-Za-z0-9]{20,}", r"\1DEINE_PIRSCH_ID", text)
     return text
 
 

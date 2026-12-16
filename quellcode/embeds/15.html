@@ -1,5 +1,13 @@
-<style>
-/* Textmarkierung: Hintergrund #C2CD70 (das Gelbgruen des Hinweisfelds), Schrift schwarz, damit auch weisse Schrift im About lesbar bleibt */
-::selection{background:#C2CD70;color:#000}
-::-moz-selection{background:#C2CD70;color:#000}
-</style>
+<script>
+(function () {
+  // Pirsch Analytics ohne Cookies, zählt Seitenaufrufe. Nicht gezählt wird in der Divhunt Vorschau.
+  if (window.__nePirsch) return; window.__nePirsch = true;
+  setTimeout(function () {
+    if (document.getElementById('dh-preview-indicator') || /(^|;\s*)dh_preview=/.test(document.cookie)) return;
+    var s = document.createElement('script');
+    s.defer = true; s.src = 'https://api.pirsch.io/pa.js'; s.id = 'pianjs';
+    s.setAttribute('data-code', 'DEINE_PIRSCH_ID');
+    document.head.appendChild(s);
+  }, 1500);
+})();
+</script>

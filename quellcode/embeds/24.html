@@ -1,10 +1,28 @@
+<style>
+/* Handy (bis 767 px), Rahmen 390 x 844 (Figma 216:207, 216:251). Stand 20.11.2026.
+   Menue und Hinweisfeld stehen in den Klassen (ne-pille, ne-gruppe, ne-chip, ne-hinweis ... im Designer). Hier bleiben nur die Variablen, die Uhr, das Karten Popup und die Mapbox Knoepfe.
+   --ks ist das Verhaeltnis zur Vorlage (kleineres von Breite / 390 und Hoehe / 844, hoechstens bei 480 px Breite), das Skript unten setzt es bei jeder Groessenaenderung. --g ist ein Figma Pixel (--ks mal 1 px). */
+@media (max-width:767px){
+html{--ks:1;--g:calc(var(--ks) * 1px)}
+/* Die Uhr entfaellt auf dem Handy, das Logo steht in der Pille */
+html body main div:has(> .dh-embed > #ne-uhr){display:none!important}
+html .mapboxgl-ctrl-top-left .mapboxgl-ctrl-logo{margin-left:0!important}
+html body .mapboxgl-popup{top:12px!important}
+html body .ne-pop-liste{max-height:calc(100vh - var(--g)*252)!important;max-height:calc(100dvh - var(--g)*252)!important}
+html body .mapboxgl-ctrl-bottom-right{bottom:calc(var(--g)*198)!important}
+html body .mapboxgl-ctrl-bottom-left{bottom:calc(var(--g)*236)!important}
+}
+</style>
 <script>
 (function () {
-  // Schutz fuer die Bearbeiten Klasse ne-sichtbar (Stand 20.11.2026).
-  // Die Klasse zeigt im Designer ein Overlay (About, Daten, Diagramme, Hinweis, Menue) als normalen Block, damit man es bearbeiten kann.
-  // Auf der echten Seite (oberstes Fenster) wird sie sofort entfernt, auch wenn sie versehentlich mit veroeffentlicht wurde.
-  // Mit ?bearbeiten=1 in der Adresse bleibt sie fuer eine Vorschau erhalten.
-  if (window.top !== window.self || /[?&]bearbeiten=1/.test(location.search)) return;
-  [].forEach.call(document.querySelectorAll('.ne-sichtbar'), function (e) { e.classList.remove('ne-sichtbar'); });
+  // --ks: Verhaeltnis zur Handy Vorlage (390 x 844): kleineres von Breite / 390 und Hoehe / 844, Breite hoechstens 480 px.
+  function ks() {
+    var w = Math.min(window.innerWidth, 480), h = window.innerHeight;
+    document.documentElement.style.setProperty('--ks', Math.min(w / 390, h / 844).toFixed(4));
+  }
+  ks();
+  window.addEventListener('resize', ks);
+  window.addEventListener('orientationchange', ks);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', ks);
 })();
 </script>
