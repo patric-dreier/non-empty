@@ -9,7 +9,7 @@ Live: <https://non-empty.de> (Englisch: <https://non-empty.de/en>)
 Flächen: 11.11.2026. Leerstandshinweise: 03.11.2026.
 
 * 75.092 Flurstücke: Land Berlin 69.667, Bund 5.318, andere Bundesländer 107.
-* 292 Leerstandsobjekte: 18 in Drucksachen des Abgeordnetenhauses belegt, 274 Hinweise aus dem Liegenschaftskataster (nicht geprüft).
+* 293 Leerstandsobjekte (Stand 16.12.2026): 25 in Drucksachen des Abgeordnetenhauses belegt, 268 Hinweise aus dem Liegenschaftskataster (nicht geprüft).
 
 ## Datensätze
 
@@ -28,7 +28,7 @@ In der Aufbereitung zusätzlich geladen, auf der Seite nicht als eigene Aussage 
 
 Weitere Quellen:
 
-* Drucksachen des Abgeordnetenhauses von Berlin 19/19307, 19/24689, 19/26674, 19/26768, 19/27065 (dokumentierter Leerstand).
+* Drucksachen des Abgeordnetenhauses von Berlin 19/19307, 19/24572, 19/24689, 19/26674, 19/26768, 19/27065 (dokumentierter Leerstand).
 * Satellitenbild: Mapbox. Kartendaten: Mapbox und OpenStreetMap-Mitwirkende.
 
 ## Methode
@@ -41,16 +41,16 @@ Weitere Quellen:
 ### Leerstand
 
 * **Dokumentiert:** aus Drucksachen übernommen und über die Adresse verortet.
-* **Hinweis:** Gebäude mit Zustandsvermerk im Kataster. Das ursprüngliche Abrufskript ist nicht erhalten. `scripts/leerstand_aus_alkis.py` baut den Schritt nach und trifft 264 der 274 Hinweise.
+* **Hinweis:** Gebäude mit Zustandsvermerk im Kataster. Das ursprüngliche Abrufskript ist nicht erhalten. `scripts/leerstand_aus_alkis.py` baut den Schritt nach und trifft 264 der damals 274 Hinweise. Spätere Korrekturen und Ergänzungen von Hand stehen mit Begründung in `scripts/leerstand_korrekturen.py`.
 * Steckbriefe, Kreise und Filterzähler: `scripts/leerstand_kreise_bauen.py`, `scripts/leerstand_eigentum_ergaenzen.py`, `scripts/steckbriefe_dataset.py`.
 * Die Datenliste der Seite lädt `data/steckbriefe.geojson` direkt aus diesem Repository, ohne Token.
-* **Kennzeichnung:** 34 Ruinen, 1 teilweise zerstörtes Gebäude und 82 Kleinbauten unter 50 m² sind auf der Seite markiert (zusammen 107 Hinweise), nichts ist ausgeblendet. `scripts/leerstand_bereinigen.py` gleicht die Hinweise mit den ALKIS Gebäuden ab, `scripts/kennzeichen_bauen.py` baut daraus den Baustein `quellcode/embeds/25.html`. Ergebnisse liegen lokal in `data/bereinigt/`.
+* **Kennzeichnung:** 34 Ruinen, 1 teilweise zerstörtes Gebäude und 80 Kleinbauten unter 50 m² sind auf der Seite markiert (zusammen 105 Hinweise), nichts ist ausgeblendet. `scripts/leerstand_bereinigen.py` gleicht die Hinweise mit den ALKIS Gebäuden ab, `scripts/kennzeichen_bauen.py` baut daraus den Baustein `quellcode/embeds/25.html`. Ergebnisse liegen lokal in `data/bereinigt/`.
 
 ### Grenzen der Daten
 
 * Seit Oktober 2025 enthält der Liegenschaftsplan nur Flächen des Landes Berlin, des Bundes und anderer Bundesländer. Was die Karte nicht zeigt, ist nicht automatisch privat.
 * Die Stadtstruktur unterscheidet Flächen erst ab etwa einem Hektar. Die Nutzung eines einzelnen Flurstücks ist eine Näherung.
-* Die 292 Objekte sind keine Zählung des Leerstands in Berlin. Nur 3 der 18 dokumentierten Objekte tragen im Kataster einen entsprechenden Vermerk.
+* Die 293 Objekte sind keine Zählung des Leerstands in Berlin. Nur 6 der 25 dokumentierten Objekte tragen im Kataster einen entsprechenden Vermerk.
 * Neun Hinweise liegen auf keinem Flurstück des Liegenschaftsplans.
 
 ## Aufbau des Repositorys

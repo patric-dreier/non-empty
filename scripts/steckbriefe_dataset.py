@@ -45,10 +45,19 @@ for _, r in j.iterrows():
         return None if v is None or (isinstance(v, float) and v != v) else v
     dok = r["typ"] == "dokumentiert"
     seit = s("leerstand_seit")
+    zusatz = (s("quelle") or "").split("abgerufen 2026-11-03", 1)
+    zusatz = zusatz[1] if not dok and len(zusatz) > 1 else ""
     if dok:
         quelle = "Drucksache %s des Abgeordnetenhauses von Berlin, Stand %s." % ((s("quelle") or "").replace("Drs. ", ""), datum(s("quelldatum")))
     else:
         quelle = "Gebäude und Eigentum laut Liegenschaftskataster (abgerufen %s). Leerstand ist ein Hinweis aus dem Zustandsvermerk, nicht geprüft." % datum(s("quelldatum"))
+        if zusatz.startswith(", und "):
+            quelle += " Auch genannt in der " + zusatz[6:] + "."
+        elif zusatz.startswith(". "):
+            quelle += " " + zusatz[2:] + "."
+    if seit and len(seit) == 4:   # nur das Jahr bekannt: die Liste zeigt Monat und Jahr, deshalb steht es in der Quelle
+        quelle += " Leer seit %s." % seit
+        seit = None
     bplan = ("%s, festgesetzt" % s("bplan_festgesetzt")) if s("bplan_festgesetzt") else (("%s, im Verfahren" % s("bplan_im_verfahren")) if s("bplan_im_verfahren") else None)
     foerder = s("quartiersmanagement") or s("sozialer_zusammenhalt")
     props = {
@@ -72,6 +81,8 @@ os.makedirs("data", exist_ok=True)
 json.dump({"type": "FeatureCollection", "features": features}, open("data/steckbriefe.geojson", "w"), ensure_ascii=False)
 print("Steckbriefe:", len(features), "Bytes:", os.path.getsize("data/steckbriefe.geojson"))
 
+if "--nur-datei" in sys.argv:   # die Seite laedt die Datei aus dem Repository, das Dataset wird nicht mehr gebraucht
+    sys.exit()
 T = token()
 base = "https://api.mapbox.com/datasets/v1/%s" % USER
 ds = sys.argv[1] if len(sys.argv) > 1 else None
