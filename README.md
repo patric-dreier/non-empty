@@ -88,7 +88,7 @@ Python, Mapbox GL JS, Mapbox Tiling Service, Divhunt, Figma. Claude (Anthropic) 
 
 Nicht Teil dieser Lizenzen:
 
-* Die Schriften ABC Areal (Dinamo) und GT Alpina Typewriter (Grilli Type) sind lizenzpflichtig und liegen nicht im Repository. Ohne sie zeigt der Browser Ersatzschriften.
+* Die Schriften ABC Areal (Dinamo) und GT Alpina Typewriter (Grilli Type) sind lizenzpflichtig und liegen nicht im Repository. Als offener Ersatz liegen in `web/fonts/` Archivo und Courier Prime bei, beide unter der SIL Open Font License (Texte in `web/fonts/Archivo-OFL.txt` und `web/fonts/CourierPrime-OFL.txt`). `web/stil.css` bindet sie per `@font-face` ein und nennt sie in der Schriftkette nach Areal beziehungsweise alpina. Wer die Seite ohne lizenzierte Schriften betreibt, sieht damit Archivo und Courier Prime statt Arial und Courier New.
 * Mapbox GL JS, das Satellitenbild und die Mapbox Grundlagen stehen unter den Bedingungen von Mapbox.
 * Die Ausgangsdaten stehen unter den oben genannten Lizenzen der jeweiligen Quelle. Zitate aus Literatur gehören ihren Autorinnen und Autoren.
 
